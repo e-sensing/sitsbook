@@ -420,7 +420,7 @@ div.csl-indent {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./vec_creating.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Creating vector data cube from local files</span></span></a>
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Creating vector data cubes from local files</span></span></a>
   </div>
 </li>
       </ul>
@@ -587,28 +587,28 @@ div.csl-indent {
 </div>
 </section><section id="overview" class="level2" data-number="25.1"><h2 data-number="25.1" class="anchored" data-anchor-id="overview">
 <span class="header-section-number">25.1</span> Overview</h2>
-<p>The <code>sits</code> package allows building of customized embeddings of data cubes using self-supervised learning. Any regular data cube, including multi-year and multi-modal ones, can be used as input. It is also recommended, but not mandatory, that a classified data cube for the same region and timeframe is used as a basis for selecting a stratified training sample. Users can thus design regional foundational models designed for specific cases and thus produce embeddings that are arguably better align with their desired products.</p>
+<p>The <code>sits</code> package allows building of customized embeddings of data cubes using self-supervised learning. Any regular data cube, including multi-year and multi-modal ones, can be used as input. It is also recommended, but not mandatory, that a classified data cube for the same region and timeframe is used as a basis for selecting a stratified training sample. Users can thus design regional foundational models designed for specific cases and thus produce embeddings that are arguably better aligned with their desired products.</p>
 <p>The embedding workflow takes satellite image time series, learns a compact representation with a deep-learning encoder, and then runs a standard classification pipeline on those embeddings instead of on the raw bands.</p>
-<p>In <code>sits</code> we provide five methods for building embeddings. Four are self-supervised: (a) Masked Autoencoders (MAE); (b) Variance-Invariance-Covariance regularization (VICReg); (c) Lean Joint-Embedding Predictive Architectures (LeJEPA); (d) Barlow Twins. Two are supervised: Supervised Contrastive Learning and Supervised Barlow Twins. In what follows, we describe the embedding pipeline and then present each method in detail.</p>
+<p>In <code>sits</code> we provide six methods for building embeddings. Four are self-supervised: (a) Masked Autoencoders (MAE); (b) Variance-Invariance-Covariance regularization (VICReg); (c) Lean Joint-Embedding Predictive Architectures (LeJEPA); (d) Barlow Twins. Two are supervised: Supervised Contrastive Learning and Supervised Barlow Twins. In what follows, we describe the embedding pipeline and then present each method in detail.</p>
 <p>More detailed descriptions of the processing pipeline for generating embeddings are given in the next chapters of the book: <a href="https://e-sensing.github.io/sitsbook/emb_build.html">“Building regional embeddings: a simple example”</a> and <a href="https://e-sensing.github.io/sitsbook/emb_example.html">“Building regional embeddings: a full example”</a></p>
 </section><section id="embedding-pipeline" class="level2" data-number="25.2"><h2 data-number="25.2" class="anchored" data-anchor-id="embedding-pipeline">
 <span class="header-section-number">25.2</span> Embedding pipeline</h2>
-<p>The function <code><a href="https://e-sensing.github.io/sits/reference/sits_pre_train.html">sits_pre_train()</a></code> trains a deep-learning encoder from time-series samples. It is a thin dispatcher: the real work is done by an <code>encoder_method</code> function. Its parameters are:</p>
+<p>The function <code><a href="https://e-sensing.github.io/sits/reference/sits_pre_train.html">sits_pre_train()</a></code> trains a deep-learning encoder from time-series samples. It is a thin dispatcher: the real work is done by an <code>rl_method</code> function. Its parameters are:</p>
 <ul>
 <li>
 <code>samples</code>: time series used for training the encoders (class <code>sits</code>). Labels are optional — SSL methods ignore them; supervised methods use them only to build pairs. The dimensions (bands and time-steps) of the data in <code>samples</code> should match those of data cube to be encoded.</li>
 <li>
-<code>rl_method</code>: representation learning method that takes <code>samples</code> and returns a <code>sits_encoder</code>. One of <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_lejepa.html">sits_ssl_lejepa()</a></code>, <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_vicreg.html">sits_ssl_vicreg()</a></code>, <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_mae.html">sits_ssl_mae()</a></code>, <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_barlow_twins.html">sits_ssl_barlow_twins()</a></code>, <code>sits_barlow_twins</code> or <code><a href="https://e-sensing.github.io/sits/reference/sits_contrastive_learning.html">sits_contrastive_learning()</a></code>,</li>
+<code>rl_method</code>: representation learning method that takes <code>samples</code> and returns a <code>sits_encoder</code>. One of <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_lejepa.html">sits_ssl_lejepa()</a></code>, <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_vicreg.html">sits_ssl_vicreg()</a></code>, <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_mae.html">sits_ssl_mae()</a></code>, <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_barlow_twins.html">sits_ssl_barlow_twins()</a></code>, <code><a href="https://e-sensing.github.io/sits/reference/sits_barlow_twins.html">sits_barlow_twins()</a></code> or <code><a href="https://e-sensing.github.io/sits/reference/sits_contrastive_learning.html">sits_contrastive_learning()</a></code>.</li>
 </ul></section><section id="time-series-augmentation-for-self-supervised-learning" class="level2" data-number="25.3"><h2 data-number="25.3" class="anchored" data-anchor-id="time-series-augmentation-for-self-supervised-learning">
 <span class="header-section-number">25.3</span> Time series augmentation for self-supervised learning</h2>
-<p>When using self-supervised contrastive learning methods with satellite image time s series, a key challenge is building positive pairs. Transformations that work for images have no obvious counterpart for time series, and generic perturbations such as jittering, resizing or masking bring limited gains.</p>
+<p>When using self-supervised contrastive learning methods with satellite image time series, a key challenge is building positive pairs. Transformations that work for images have no obvious counterpart for time series, and generic perturbations such as jittering, resizing or masking bring limited gains.</p>
 <p>Saget et al.<span class="citation" data-cites="Saget2025"><a href="#ref-Saget2025" role="doc-biblioref">[1]</a></span> propose an augmentation method based on resampling that generates positive pairs for contrastive pre-training on unlabelled satellite image time series. Given a series <span class="math inline">\(S \in \mathbb{R}^{T \times C}\)</span>, the procedure has three steps. First, <span class="math inline">\(S\)</span> is linearly interpolated onto a finer grid of <span class="math inline">\(T_{up} = 2T\)</span> steps, yielding a densified series <span class="math inline">\(S_{up}\)</span> from which many plausible observation schedules can be drawn. Second, two subsequences of <span class="math inline">\(T_{sub} = T/2\)</span> steps are drawn from <span class="math inline">\(S_{up}\)</span> with disjoint index sets, so that the two views share no observation; the draw is constrained to take at least <span class="math inline">\(\lfloor T_{sub}/4 \rfloor\)</span> steps from each temporal quarter, which forces both views to span the whole observation period instead of collapsing onto a single window. Third, the timestamps of each subsequence are rescaled to the original interval <span class="math inline">\([1,T]\)</span> and the values are interpolated back onto the original grid, so both views regain the length, resolution and alignment expected by the encoder.</p>
 <p>The two views describe the same phenological trajectory under different revisit schedules and slightly shifted timing, which pushes the encoder to encode the shape of the seasonal profile rather than the exact acquisition dates. This augmentation strategy is used for the LeJEPA, VICReg and Barlow Twins methods.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div id="fig-emb-augment" class="quarto-figure quarto-figure-center anchored">
 <figure class="figure"><p><img src="./images/ssl_ts_augmentation.png" class="img-fluid figure-img" style="width:100.0%"></p>
-<figcaption class="figure-caption">Figure&nbsp;25.1: {Resampling augmentation for time series. (a) The input series. (b) Linear upsampling to <span class="math inline">\(T_{up} = 2T\)</span> steps. (c) Two subsequences of <span class="math inline">\(T_{sub} = T/2\)</span> steps drawn with disjoint index sets. (d) Timestamps rescaled to <span class="math inline">\([1,T]\)</span> and interpolated onto the original grid, producing a positive pair; the grey line is the input series.(source: [Saget2025]).</figcaption></figure>
+<figcaption class="figure-caption">Figure&nbsp;25.1: Resampling augmentation for time series. (a) The input series. (b) Linear upsampling to <span class="math inline">\(T_{up} = 2T\)</span> steps. (c) Two subsequences of <span class="math inline">\(T_{sub} = T/2\)</span> steps drawn with disjoint index sets. (d) Timestamps rescaled to <span class="math inline">\([1,T]\)</span> and interpolated onto the original grid, producing a positive pair; the grey line is the input series (source: <span class="citation" data-cites="Saget2025"><a href="#ref-Saget2025" role="doc-biblioref">[1]</a></span>).</figcaption></figure>
 </div>
 </div>
 </div>
@@ -647,7 +647,7 @@ div.csl-indent {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>batch_size</code></td>
-<td style="text-align: left;">Batch size for training (default = 512).</td>
+<td style="text-align: left;">Batch size for training (default = 512 for MAE and LeJEPA, 128 for the other methods).</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>validation_split</code></td>
@@ -655,7 +655,7 @@ div.csl-indent {
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>optimizer</code></td>
-<td style="text-align: left;">Gradient descent algorithms. Computes loss and improves model paramenters for better convergence (default = <code>torch::adamw</code>).</td>
+<td style="text-align: left;">Gradient descent algorithms. Computes loss and improves model parameters for better convergence (default = <code>torch::adamw</code>).</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>opt_hparams</code></td>
@@ -675,16 +675,16 @@ div.csl-indent {
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>min_delta</code></td>
-<td style="text-align: left;">Minimum improvement for early stopping (default = 0.01)</td>
+<td style="text-align: left;">Minimum improvement for early stopping (default = 0.005 for MAE, 0.01 for the other methods)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>verbose</code></td>
-<td style="text-align: left;">Logical value for printing training progress (default = <code>FALSE</code>
-</td>
+<td style="text-align: left;">Logical value for printing training progress (default = <code>FALSE</code>).</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>seed</code></td>
-<td style="text-align: left;">Random seed for reproducibility (default = 10).</td>
+<td style="text-align: left;">Random seed for reproducibility (default = NULL). The seed can also be set by calling <code><a href="https://rdrr.io/r/base/Random.html">set.seed()</a></code>
+</td>
 </tr>
 </tbody>
 </table>
@@ -709,8 +709,7 @@ div.csl-indent {
 <p>The numerator accumulates the squared reconstruction error only where <span class="math inline">\(m_{i,t}=1\)</span>, and the denominator counts those same masked entries, so the loss is the mean squared error over the hidden positions. The denominator is clamped to at least 1 to avoid division by zero when a batch happens to mask nothing. Visible time steps contribute nothing to the loss: the encoder is rewarded only for reconstructing what it could not see.</p>
 </section><section id="implementation-of-mae-in-sits" class="level3" data-number="25.5.2"><h3 data-number="25.5.2" class="anchored" data-anchor-id="implementation-of-mae-in-sits">
 <span class="header-section-number">25.5.2</span> Implementation of MAE in SITS</h3>
-<p>The parameters specific for <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_mae.html">sits_ssl_mae()</a></code> in sits are:</p>
-<p>The parameters specific for <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_mae.html">sits_ssl_mae()</a></code> are described below. For an explanation of how the methods work, please check the preceeding chapter of the book.</p>
+<p>The parameters specific for <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_mae.html">sits_ssl_mae()</a></code> are described below. For an explanation of how the methods work, please check the preceding chapter of the book.</p>
 <div id="tbl-mae-par" class="anchored">
 <table class="table">
 <caption>Table&nbsp;25.2: Specific parameters for MAE method</caption>
@@ -746,7 +745,7 @@ div.csl-indent {
 </tbody>
 </table>
 </div>
-<p>The following examples shows how to obtain an MAE encoder from a data set of 480,000 samples covering the Brazilian Cerrado, built using Landsat-8 images. The Cerrado is the second largest biome in Brazil with 1.9 million km<span class="math inline">\(^2\)</span>. It is a tropical savanna ecoregion with a rich ecosystem ranging from grasslands to woodlands. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
+<p>The following examples shows how to obtain an MAE encoder from a data set of 647,967 samples covering the Brazilian Cerrado, built using Landsat-8 images. The Cerrado is the second largest biome in Brazil with 1.9 million km<span class="math inline">\(^2\)</span>. It is a tropical savanna ecoregion with a rich ecosystem ranging from grasslands to woodlands. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
 <ul class="nav nav-tabs" role="tablist">
 <li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true">R</a></li>
@@ -763,6 +762,8 @@ div.csl-indent {
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># build a MAE encoder </span></span>
+<span><span class="co"># Set seed for reproducibility</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">27072017</span><span class="op">)</span></span>
 <span><span class="va">mae_encoder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_pre_train.html">sits_pre_train</a></span><span class="op">(</span></span>
 <span>    samples <span class="op">=</span> <span class="va">samples_pretrain</span>,</span>
 <span>    rl_method <span class="op">=</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_ssl_mae.html">sits_ssl_mae</a></span><span class="op">(</span></span>
@@ -790,21 +791,23 @@ div.csl-indent {
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co"># build an MAE encoder </span></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>mae_encoder <span class="op">&lt;-</span> sits_pre_train(</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_mae(</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        embedding_dim <span class="op">=</span> <span class="dv">64L</span>,</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        masking_method <span class="op">=</span> <span class="st">"random"</span>,</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        mask_ratio <span class="op">=</span> <span class="fl">0.6</span>,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        mask_value <span class="op">=</span> <span class="dv">0</span>,</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        masked_bands <span class="op">=</span> NULL,</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        encoder_model <span class="op">=</span> sits_tempcnn(),</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        decoder_width <span class="op">=</span> <span class="dv">128L</span>,</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>        dropout_rate <span class="op">=</span> <span class="fl">0.2</span>,</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>        epochs <span class="op">=</span> <span class="dv">150</span>,</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>        batch_size <span class="op">=</span> <span class="dv">512</span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Set seed for reproducibility</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>r_set_seed(<span class="dv">27072017</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>mae_encoder <span class="op">=</span> sits_pre_train(</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_mae(</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        embedding_dim <span class="op">=</span> <span class="dv">64</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        masking_method <span class="op">=</span> <span class="st">"random"</span>,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        mask_ratio <span class="op">=</span> <span class="fl">0.6</span>,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        mask_value <span class="op">=</span> <span class="dv">0</span>,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        masked_bands <span class="op">=</span> <span class="va">None</span>,</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>        encoder_model <span class="op">=</span> sits_tempcnn(),</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>        decoder_width <span class="op">=</span> <span class="dv">128</span>,</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>        dropout_rate <span class="op">=</span> <span class="fl">0.2</span>,</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>        epochs <span class="op">=</span> <span class="dv">150</span>,</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>        batch_size <span class="op">=</span> <span class="dv">512</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </div>
 </div>
@@ -813,12 +816,12 @@ div.csl-indent {
 <span class="header-section-number">25.6</span> Joint-embedding methods: an overview</h2>
 <p>Apart from MAE, the self-supervised algorithms used in <code>sits</code> are joint-embedding methods. A joint-embedding encoder-projector architecture is a framework in deep learning where an encoder extracts features from unlabeled data, and a projector maps those features into a lower-dimensional space to optimize a contrastive or invariance-based loss function. Joint-embedding self-supervised methods learn time-series representation by making the embeddings of two related “views” of the same sample agree, while preventing the trivial solution where the network maps everything to a constant (collapse).</p>
 <p>The encoder is neural network (such as a TempCNN or LightTAE that converts raw input data (like an image) into a rich, high-level latent representation. The projector is a multi-layer perceptron (MLP) placed on top of the encoder. It maps the encoder’s output into a separate space where the loss function is computed. The encoder-projector combination trains the network by pulling together representations of different augmented views of the same input (positive pairs).</p>
-<p>The encoder maps each view of shape <em>[batch, n_times, n_bands]</em>, to an embedding of shape <em>[batch, embedding_dim]</em> . The encoder weights are reused for both positive views. The projector matches a shape of size <em>[batch, embedding_dim] proj_dim]</em> to a shape of size <em>[batch, proj_dim]</em>. Both views go through the same encoder and the same projector (shared weights), and the loss is computed on the two projected outputs. During fine-tuning or deployment for downstream tasks, the projector is usually thrown away, and only the backbone encoder is retained.</p>
+<p>The encoder maps each view of shape <em>[batch, n_times, n_bands]</em>, to an embedding of shape <em>[batch, embedding_dim]</em>. The encoder weights are reused for both positive views. The projector maps a shape of size <em>[batch, embedding_dim]</em> to a shape of size <em>[batch, proj_dim]</em>. Both views go through the same encoder and the same projector (shared weights), and the loss is computed on the two projected outputs. During fine-tuning or deployment for downstream tasks, the projector is usually thrown away, and only the backbone encoder is retained.</p>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div id="fig-emb-encoder-projector" class="quarto-figure quarto-figure-center anchored">
 <figure class="figure"><p><img src="./images/emb_joint_embedding.png" class="img-fluid figure-img" style="width:100.0%"></p>
-<figcaption class="figure-caption">Figure&nbsp;25.3: Joint embedding encoder-projector architecture for self-supervised learning og time series.</figcaption></figure>
+<figcaption class="figure-caption">Figure&nbsp;25.3: Joint embedding encoder-projector architecture for self-supervised learning of time series.</figcaption></figure>
 </div>
 </div>
 </div>
@@ -827,7 +830,7 @@ div.csl-indent {
 <span class="header-section-number">25.7</span> VICReg (Variance-Invariance-Covariance Regularization)</h2>
 <section id="description-1" class="level3" data-number="25.7.1"><h3 data-number="25.7.1" class="anchored" data-anchor-id="description-1">
 <span class="header-section-number">25.7.1</span> Description</h3>
-<p>VICReg is a <strong>joint-embedding</strong> method <span class="citation" data-cites="Bardes2022"><a href="#ref-Bardes2022" role="doc-biblioref">[4]</a></span> that builds two views of the same input, push both through a shared encoder and projector, and applies a loss that keeps paired embeddings close while preventing collapse. For satellite image time series, we employ the method proposed by <span class="citation" data-cites="Saget2025"><a href="#ref-Saget2025" role="doc-biblioref">[1]</a></span> that generates positive pairs, as described above.</p>
+<p>VICReg is a joint-embedding method <span class="citation" data-cites="Bardes2022"><a href="#ref-Bardes2022" role="doc-biblioref">[4]</a></span> that builds two views of the same input, push both through a shared encoder and projector, and applies a loss that keeps paired embeddings close while preventing collapse. For satellite image time series, we employ the method proposed by <span class="citation" data-cites="Saget2025"><a href="#ref-Saget2025" role="doc-biblioref">[1]</a></span> that generates positive pairs, as described above.</p>
 <p>The core problem VICReg solves is collapse. When training a network so that two views of the same pixel give the same embedding, the easiest solution is to output the same constant vector for every pixel, which is a consistent but useless approach. Contrastive methods avoid this by also pushing different locations apart, which requires negative pairs. VICReg avoids it with statistics computed over the batch instead, with three loss components: invariance, variance, and covariance</p>
 <p>Invariance does the actual learning: take a pixel’s time series, build two augmented views of it and penalize the distance between their embeddings. The message is “these are the same place, so describe them the same way.” Variance blocks the shortcut. Look at one dimension of the embedding — say dimension 7 — across all pixels in the batch, and measure its standard deviation. If it falls below a threshold, the loss penalizes it. Every one of the 64 slots must keep varying across the batch, so a constant output is no longer available.</p>
 <p>Covariance stops a subtler failure. Nothing so far prevents all 64 dimensions from encoding the same thing 64 times over. So VICReg computes the covariance between every pair of dimensions and pushes the off-diagonal terms toward zero. Each slot is forced to carry information the others don’t, spreading the signal across the full vector. The covariance term is important, since spectral bands and consecutive dates are heavily correlated — decorrelation is what makes 64 dimensions hold different information.</p>
@@ -870,7 +873,7 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 <p>The default weights are <span class="math inline">\(\lambda_{\text{sim}} = 25\)</span>, <span class="math inline">\(\lambda_{\text{std}} = 25\)</span>, and <span class="math inline">\(\lambda_{\text{cov}} = 1\)</span> (arguments <code>sim_coeff</code>, <code>std_coeff</code>, and <code>cov_coeff</code>). The covariance term is given a much smaller weight because it sums <span class="math inline">\(D(D-1)\)</span> off-diagonal entries and would otherwise dominate. Since VICReg relies on batch statistics, so batches need to be large enough for the variance and covariance estimates to be significant.</p>
 </section><section id="implementation-of-vicreg-in-sits" class="level3" data-number="25.7.2"><h3 data-number="25.7.2" class="anchored" data-anchor-id="implementation-of-vicreg-in-sits">
 <span class="header-section-number">25.7.2</span> Implementation of VICReg in SITS</h3>
-<p>The parameters specific for <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_vicreg.html">sits_ssl_vicreg()</a></code> are described below. For an explanation of how the methods work, please check the preceeding chapter of the book.</p>
+<p>The parameters specific for <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_vicreg.html">sits_ssl_vicreg()</a></code> are described below. For an explanation of how the methods work, please check the preceding chapter of the book.</p>
 <div id="tbl-vicreg-par" class="anchored">
 <table class="table">
 <caption>Table&nbsp;25.3: Specific parameters for VICReg method</caption>
@@ -902,7 +905,7 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 </tbody>
 </table>
 </div>
-<p>The following examples shows how to obtain a VICReg encoder from a data set of 480,000 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
+<p>The following examples shows how to obtain a VICReg encoder from a data set of 647,967 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
 <ul class="nav nav-tabs" role="tablist">
 <li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true">R</a></li>
@@ -919,6 +922,8 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># build a VICReg encoder </span></span>
+<span><span class="co"># Set seed for reproducibility</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">27072017</span><span class="op">)</span></span>
 <span><span class="va">vicreg_encoder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_pre_train.html">sits_pre_train</a></span><span class="op">(</span></span>
 <span>    samples <span class="op">=</span> <span class="va">samples_pretrain</span>,</span>
 <span>    rl_method <span class="op">=</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_ssl_vicreg.html">sits_ssl_vicreg</a></span><span class="op">(</span></span>
@@ -944,19 +949,21 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co"># build a VICReg encoder </span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>vicreg_encoder <span class="op">=</span> sits_pre_train(</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_vicreg(</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        sim_coeff        <span class="op">=</span> <span class="fl">25.0</span>,</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        std_coeff        <span class="op">=</span> <span class="fl">25.0</span>,</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        cov_coeff        <span class="op">=</span> <span class="fl">1.0</span>,</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Set seed for reproducibility</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>r_set_seed(<span class="dv">27072017</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>vicreg_encoder <span class="op">=</span> sits_pre_train(</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_vicreg(</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        sim_coeff        <span class="op">=</span> <span class="fl">25.0</span>,</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        std_coeff        <span class="op">=</span> <span class="fl">25.0</span>,</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        cov_coeff        <span class="op">=</span> <span class="fl">1.0</span>,</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </div>
 </div>
@@ -998,7 +1005,7 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 <p>with default <span class="math inline">\(\lambda = 0.02\)</span>.</p>
 </section><section id="implementation-of-lejepa-in-sits" class="level3" data-number="25.8.2"><h3 data-number="25.8.2" class="anchored" data-anchor-id="implementation-of-lejepa-in-sits">
 <span class="header-section-number">25.8.2</span> Implementation of LeJEPA in SITS</h3>
-<p>The parameters specific for <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_lejepa.html">sits_ssl_lejepa()</a></code> are described below. For an explanation of how the methods work, please check the preceeding chapter of the book.</p>
+<p>The parameters specific for <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_lejepa.html">sits_ssl_lejepa()</a></code> are described below. For an explanation of how the methods work, please check the preceding chapter of the book.</p>
 <div id="tbl-lejepa-par" class="anchored">
 <table class="table">
 <caption>Table&nbsp;25.4: Specific parameters for LeJEPA method</caption>
@@ -1030,7 +1037,7 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 </tbody>
 </table>
 </div>
-<p>The following examples shows how to obtain a LeJEPA encoder from a data set of 480,000 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
+<p>The following examples shows how to obtain a LeJEPA encoder from a data set of 647,967 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
 <ul class="nav nav-tabs" role="tablist">
 <li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true">R</a></li>
@@ -1048,6 +1055,8 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># build a LeJEPA encoder </span></span>
+<span><span class="co"># Set seed for reproducibility</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">27072017</span><span class="op">)</span></span>
 <span><span class="va">lejepa_encoder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_pre_train.html">sits_pre_train</a></span><span class="op">(</span></span>
 <span>    samples <span class="op">=</span> <span class="va">samples_pretrain</span>,</span>
 <span>    rl_method <span class="op">=</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_ssl_lejepa.html">sits_ssl_lejepa</a></span><span class="op">(</span></span>
@@ -1073,19 +1082,21 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># build a LeJEPA encoder </span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>lejepa_encoder <span class="op">=</span> sits_pre_train(</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_lejepa(</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">lambda</span>           <span class="op">=</span> <span class="fl">0.02</span>,</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        num_knots        <span class="op">=</span> <span class="dv">17</span>,</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>        num_slices       <span class="op">=</span> <span class="dv">256</span>,</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Set seed for reproducibility</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>r_set_seed(<span class="dv">27072017</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>lejepa_encoder <span class="op">=</span> sits_pre_train(</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_lejepa(</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>        lj_lambda        <span class="op">=</span> <span class="fl">0.02</span>,</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>        num_knots        <span class="op">=</span> <span class="dv">17</span>,</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>        num_slices       <span class="op">=</span> <span class="dv">256</span>,</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </div>
 </div>
@@ -1104,7 +1115,6 @@ c(Z) = \frac{1}{D}\sum_{j \neq k} \bigl[C(Z)\bigr]_{j,k}^2,
 </div>
 </div>
 </div>
-<p>.</p>
 <p>The loss function works by taking a batch of <span class="math inline">\(N\)</span> view-pairs. Run both views through encoder + projector to get <span class="math inline">\(Z^A, Z^B \in \mathbb{R}^{N \times D}\)</span>, where <span class="math inline">\(N\)</span> is the batch size and <span class="math inline">\(D = d_p\)</span> is the projector output dimensionality. Standardize each feature <span class="math inline">\(j\)</span> across the batch to zero mean and unit variance, giving <span class="math inline">\(\hat{Z}^A_{i,j}\)</span> and <span class="math inline">\(\hat{Z}^B_{i,j}\)</span> (the standardized value of feature <span class="math inline">\(j\)</span> for sample <span class="math inline">\(i\)</span> in views A and B). Then form the empirical cross-correlation matrix:</p>
 <p><span id="eq-btwins-cross"><span class="math display">\[
 C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \in \mathbb{R}^{D \times D}, \quad C_{jk} \in [-1, 1].
@@ -1143,7 +1153,7 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 </tbody>
 </table>
 </div>
-<p>The following examples shows how to obtain a Barlow Twins encoder from a data set of 480,000 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
+<p>The following examples shows how to obtain a Barlow Twins encoder from a data set of 647,967 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
 <ul class="nav nav-tabs" role="tablist">
 <li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true">R</a></li>
@@ -1160,6 +1170,8 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># build a Barlow Twins encoder </span></span>
+<span><span class="co"># Set seed for reproducibility</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">27072017</span><span class="op">)</span></span>
 <span><span class="va">btwins_encoder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_pre_train.html">sits_pre_train</a></span><span class="op">(</span></span>
 <span>    samples <span class="op">=</span> <span class="va">samples_pretrain</span>,</span>
 <span>    rl_method <span class="op">=</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_ssl_barlow_twins.html">sits_ssl_barlow_twins</a></span><span class="op">(</span></span>
@@ -1183,17 +1195,19 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co"># build a Barlow Twins encoder </span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>btwins_encoder <span class="op">=</span> sits_pre_train(</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_barlow_twins(</span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>        bt_lambda        <span class="op">=</span> <span class="fl">0.005</span>,</span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Set seed for reproducibility</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>r_set_seed(<span class="dv">27072017</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>btwins_encoder <span class="op">=</span> sits_pre_train(</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_ssl_barlow_twins(</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>        bt_lambda        <span class="op">=</span> <span class="fl">0.005</span>,</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </div>
 </div>
@@ -1219,7 +1233,7 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 <span class="header-section-number">25.10.1</span> Implementation of Supervised Contrastive Learning in <code>sits</code>
 </h3>
 <p>The parameters specific for the <code><a href="https://e-sensing.github.io/sits/reference/sits_contrastive_learning.html">sits_contrastive_learning()</a></code> are:</p>
-<div id="tbl-btwins-par" class="anchored">
+<div id="tbl-supcon-par" class="anchored">
 <table class="table">
 <caption>Table&nbsp;25.6: Specific parameters for supervised contrastive learning method</caption>
 <colgroup>
@@ -1246,7 +1260,7 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 </tbody>
 </table>
 </div>
-<p>The following examples shows how to obtain a Suprevised Constrastive Learning encoder from a data set of 480,000 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
+<p>The following examples shows how to obtain a Suprevised Constrastive Learning encoder from a data set of 647,967 samples covering the Brazilian Cerrado, built using Landsat-8 images. Please be aware that running the example below takes a long processing time. For more details, please see the following chapters.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
 <ul class="nav nav-tabs" role="tablist">
 <li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-6-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-1" role="tab" aria-controls="tabset-6-1" aria-selected="true">R</a></li>
@@ -1263,12 +1277,14 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># build a Supervised Contrastive Learner encoder </span></span>
+<span><span class="co"># Set seed for reproducibility</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">27072017</span><span class="op">)</span></span>
 <span><span class="va">supcon_encoder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_pre_train.html">sits_pre_train</a></span><span class="op">(</span></span>
 <span>    samples <span class="op">=</span> <span class="va">samples_pretrain</span>,</span>
 <span>    rl_method <span class="op">=</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_contrastive_learning.html">sits_contrastive_learning</a></span><span class="op">(</span></span>
 <span>        embedding_dim    <span class="op">=</span> <span class="fl">64</span>,</span>
 <span>        proj_dim         <span class="op">=</span> <span class="fl">128</span>,</span>
-<span>        <span class="va">scaling</span>          <span class="op">-</span> <span class="fl">0.07</span>,</span>
+<span>        scaling          <span class="op">=</span> <span class="fl">0.07</span>,</span>
 <span>        encoder_model    <span class="op">=</span> <span class="fu"><a href="https://e-sensing.github.io/sits/reference/sits_tempcnn.html">sits_tempcnn</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>        epochs           <span class="op">=</span> <span class="fl">150</span>,</span>
 <span>        batch_size       <span class="op">=</span> <span class="fl">128</span></span>
@@ -1286,17 +1302,19 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 <span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co"># build a Supervised Contrastive Learning encoder </span></span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>supcon_encoder <span class="op">=</span> sits_pre_train(</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_contrastive_learning(</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        scaling          <span class="op">-</span> <span class="fl">0.07</span>,</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
-<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
-<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Set seed for reproducibility</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>r_set_seed(<span class="dv">27072017</span>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>supcon_encoder <span class="op">=</span> sits_pre_train(</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    samples <span class="op">=</span> samples_pretrain,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    rl_method <span class="op">=</span> sits_contrastive_learning(</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        embedding_dim    <span class="op">=</span> <span class="dv">64</span>,</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        proj_dim         <span class="op">=</span> <span class="dv">128</span>,</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>        scaling          <span class="op">=</span> <span class="fl">0.07</span>,</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>        encoder_model    <span class="op">=</span> sits_tempcnn(),</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>        epochs           <span class="op">=</span> <span class="dv">150</span>,</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>        batch_size       <span class="op">=</span> <span class="dv">128</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 </div>
 </div>
@@ -1309,7 +1327,7 @@ C_{jk} = \frac{1}{N}\sum_{i=1}^{N} \hat{Z}^A_{i,j}\,\hat{Z}^B_{i,k}, \qquad C \i
 <p>In sits, the supervised Barlow Twins method is implemented with <code><a href="https://e-sensing.github.io/sits/reference/sits_barlow_twins.html">sits_barlow_twins()</a></code>. Its parameters are the same as the <code><a href="https://e-sensing.github.io/sits/reference/sits_ssl_barlow_twins.html">sits_ssl_barlow_twins()</a></code>, described above. The only difference is that the training samples must be labelled.</p>
 </section><section id="comparing-the-six-methods" class="level3" data-number="25.11.2"><h3 data-number="25.11.2" class="anchored" data-anchor-id="comparing-the-six-methods">
 <span class="header-section-number">25.11.2</span> Comparing the six methods</h3>
-<p>The five approaches differ mainly in what counts as a “pair,” whether the loss needs negative examples to avoid collapse, and where — if at all — class labels enter the picture.</p>
+<p>The six approaches differ mainly in what counts as a “pair,” whether the loss needs negative examples to avoid collapse, and where — if at all — class labels enter the picture.</p>
 <table class="table">
 <colgroup>
 <col style="width: 30%">

@@ -3,10 +3,6 @@ title: "Merging multi-source EO data cubes"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/merging-multi-source-eo-data-cubes" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -20,8 +16,8 @@ library(tibble)
 library(sits)
 library(sitsdata)
 # set tempdir if it does not exist 
-tempdir_r <- "./tempdir/R/dc_merge"
-dir.create(tempdir_r, showWarnings = FALSE)
+tempdir_r <- "~/sitsbook/tempdir/R/dc_merge"
+dir.create(tempdir_r, showWarnings = FALSE, recursive = TRUE)
 ```
 ## Python
 ```{python}
@@ -32,7 +28,7 @@ dir.create(tempdir_r, showWarnings = FALSE)
 from pysits import *
 from pathlib import Path
 # set tempdir if it does not exist 
-tempdir_py = Path("./tempdir/Python/dc_merge")
+tempdir_py = Path.home() / "sitsbook/tempdir/Python/dc_merge")
 tempdir_py.mkdir(parents=True, exist_ok=True)
 ```
 ```{python}
@@ -112,7 +108,7 @@ hls_cube_s2 = sits_cube(
     roi=roi,
     bands=("BLUE", "GREEN", "RED", "CLOUD"),
     start_date="2020-06-01",
-    end_date="2020-09-01"
+    end_date="2020-08-30"
 )
 
 # create a cube from the HLS Landsat collection
@@ -122,7 +118,7 @@ hls_cube_l8 = sits_cube(
     roi=roi,
     bands=("BLUE", "GREEN", "RED", "CLOUD"),
     start_date="2020-06-01",
-    end_date="2020-09-01"
+    end_date="2020-08-30"
 )
 
 # merge the Sentinel-2 and Landsat-8 cubes
@@ -199,7 +195,7 @@ sits_timeline(hls_cube_merged)
 ```
 :::
 
-The merged cube contains a denser timeline. However, for further use in `sits`, we need to create a regularized cube to obtain a composite with fewer clouds. To make processing easier, we copy the original data to a local directory.
+The merged cube contains a denser timeline, with 19 dates, compared with 14 dates for the HLS Sentinel-2 cube and 6 dates for the HLS Landsat-8 cube. However, for further use in `sits`, we need to create a regularized cube to obtain a composite with fewer clouds. To make processing easier, we copy the original data to a local directory.
 
 :::{.panel-tabset}
 ## R
@@ -209,7 +205,7 @@ The merged cube contains a denser timeline. However, for further use in `sits`, 
 #| warning: false
 #| cache: true
 # define the output directory
-tempdir_r_hls <- "~/sitsbook/tempdir/R/dc_merge/hls"
+tempdir_r_hls <- file.path(tempdir_r, "hls")
 
 # set output dir if it does not exist 
 dir.create(tempdir_r_hls, showWarnings = FALSE)
@@ -244,7 +240,7 @@ cube_hls_local = sits_cube_copy(
 #| warning: false
 #| cache: true
 # define the output directory
-tempdir_r_hls <- "~/sitsbook/tempdir/R/dc_merge/hls"
+tempdir_r_hls <- file.path(tempdir_r, "hls")
 
 # copy the hls cube for a local directory for faster regularization
 cube_hls_local <- sits_cube(
@@ -255,7 +251,7 @@ cube_hls_local <- sits_cube(
 ```
 
 
-Copying the merged HLS data to a local directory is an optional procedure, which is recommended in the case of optical data because it speeds up regularization. After the regular data cube is built, these files can be removed. In this example, we select a period of 16-days and keep the original 30-meter resolution of the HLS data for the resulting regular cube.
+Copying the merged HLS data to a local directory is an optional procedure, which is recommended in the case of optical data because it speeds up regularization. After the regular data cube is built, these files can be removed. In this example, we select a period of 16 days and keep the original 30-meter resolution of the HLS data for the resulting regular cube. The regular cube has six time steps, from 2020-06-09 to 2020-08-28, combining the 14 Sentinel-2 and 6 Landsat-8 dates of the original collections.
 
 :::{.panel-tabset}
 ## R
@@ -268,10 +264,10 @@ Copying the merged HLS data to a local directory is an optional procedure, which
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|     Sentinel-2 image obtained from merging NASA HLS Landsat-8 and Sentinel-2 collection for date 2020-06-15 showing the island of Ilhabela in Brazil.
+#|     Regular HLS cube obtained by merging the HLS Landsat-8 and Sentinel-2 collections, for the 16-day interval starting on 2020-07-11, showing the island of Ilhabela in Brazil.
 #| out-width: 80%
 # define the output directory for the regularized images
-tempdir_r_hls_reg <- "~/sitsbook/tempdir/R/dc_merge/hls_reg"
+tempdir_r_hls_reg <- file.path(tempdir_r, "hls_reg")
 
 # set output dir if it does not exist 
 dir.create(tempdir_r_hls_reg, showWarnings = FALSE)
@@ -285,7 +281,7 @@ cube_hls_reg <- sits_regularize(
     multicores = 1
 )
 
-plot(cube_hls_local, date = "2020-07-11")
+plot(cube_hls_reg, red = "RED", green = "GREEN", blue = "BLUE", date = "2020-07-11")
 ```
 ## Python
 ```{python}
@@ -305,7 +301,7 @@ cube_hls_reg = sits_regularize(
 )
 
 # plot the cube
-plot(cube_hls_local, date = "2020-07-11")
+plot(cube_hls_reg, red = "RED", green = "GREEN", blue = "BLUE", date = "2020-07-11")
 ```
 ```{r}
 #| echo: false
@@ -317,15 +313,15 @@ plot(cube_hls_local, date = "2020-07-11")
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|     Sentinel-2 image obtained from merging NASA HLS Landsat-8 and Sentinel-2 collection for date 2020-06-15 showing the island of Ilhabela in Brazil.
+#|     Regular HLS cube obtained by merging the HLS Landsat-8 and Sentinel-2 collections, for the 16-day interval starting on 2020-07-11, showing the island of Ilhabela in Brazil.
 #| out-width: 80%
-plot(cube_hls_local, date = "2020-07-11")
+plot(cube_hls_reg, red = "RED", green = "GREEN", blue = "BLUE", date = "2020-07-11")
 ```
 :::
 
 ## Merging Sentinel-1 and Sentinel-2 images
 
-To combine Sentinel-1 and Sentinel-2 data, the first step is to produce regular data cubes for the same MGRS tiles with compatible time steps. The timelines do not have to be exactly the same, but they need to be close enough so that matching is acceptable and have the same number of time steps. This example uses the regular Sentinel-1 cube for tile "22LBL" produced in the previous sections. The next step is to produce a regular Sentinel-2 data cube for the same tile and regularize it. We start by defining a non-regular data cube from Planetary Computer collections. 
+To combine Sentinel-1 and Sentinel-2 data, the first step is to produce regular data cubes for the same MGRS tiles with compatible time steps. The timelines do not have to be exactly the same, but they need to be close enough so that matching is acceptable and have the same number of time steps. This example uses tile "22LBL", the same one used for the Sentinel-1 examples in Chapter [Building regular data cubes](https://e-sensing.github.io/sitsbook/dc_regularize.html). We start by defining a non-regular Sentinel-2 data cube from the AWS collection and then regularize it. 
 
 :::{.panel-tabset}
 ## R
@@ -340,7 +336,7 @@ To combine Sentinel-1 and Sentinel-2 data, the first step is to produce regular 
 #| fig-cap: |
 #|     Sentinel-2 image covering tile 22LBL.
 #| out-width: 80%
-# define the output directory
+# create a non-regular Sentinel-2 cube from AWS
 cube_s2 <- sits_cube(
     source = "AWS",
     collection = "SENTINEL-2-L2A",
@@ -355,9 +351,9 @@ plot(cube_s2, red = "B11", green = "B8A", blue = "B02", date = "2021-07-07")
 ## Python
 ```{python}
 #| eval: false
-# define the output directory
+# create a non-regular Sentinel-2 cube from AWS
 cube_s2 = sits_cube(
-    source = "MPC",
+    source = "AWS",
     collection = "SENTINEL-2-L2A",
     bands = ("B02", "B8A", "B11", "CLOUD"),
     tiles = ("22LBL"),
@@ -390,16 +386,15 @@ The next step is to create a regular data cube for tile "22LBL" and Sentinel-2 d
 #| warning: false
 #| cache: true
 # Define the directory to store the regularized S2 cube
-tempdir_r_s2_opt <- "~/sitsbook/tempdir/R/dc_merge/s2_opt"
+tempdir_r_s2_opt <- file.path(tempdir_r, "s2_opt")
 dir.create(tempdir_r_s2_opt, showWarnings = FALSE, recursive = TRUE)
 
-# define the output directory
+# regularize the Sentinel-2 cube
 cube_s2_reg <-  sits_regularize(
     cube = cube_s2,
     period = "P16D",
     res = 40,
     tiles = c("22LBL"),
-    memsize = 12,
     multicores = 6,
     output_dir = tempdir_r_s2_opt
 )
@@ -410,13 +405,12 @@ cube_s2_reg <-  sits_regularize(
 tempdir_py_s2_opt = tempdir_py / "s2_opt"
 tempdir_py_s2_opt.mkdir(parents=True, exist_ok=True)
 
-# define the output directory
+# regularize the Sentinel-2 cube
 cube_s2_reg = sits_regularize(
     cube = cube_s2,
     period = "P16D",
     res = 40,
     tiles = ("22LBL"),
-    memsize = 12,
     multicores = 6,
     output_dir = tempdir_py_s2_opt
 )
@@ -494,7 +488,7 @@ The next step is to create a regular Sentinel-1 data cube. The plot uses three d
 #|     Regularized Sentinel-1 image covering tile 22LBL.
 #| out-width: 80%
 # define the output directory
-tempdir_r_sar <- "~/sitsbook/tempdir/R/dc_merge/sar"
+tempdir_r_sar <- file.path(tempdir_r, "sar")
 
 # set output dir if it does not exist 
 dir.create(tempdir_r_sar, showWarnings = FALSE)
@@ -505,7 +499,6 @@ cube_s1_reg <- sits_regularize(
     period = "P16D",
     res = 40,
     tiles = c("22LBL"),
-    memsize = 12,
     multicores = 6,
     output_dir = tempdir_r_sar
 )
@@ -528,7 +521,6 @@ cube_s1_reg = sits_regularize(
     period = "P16D",
     res = 40,
     tiles = ("22LBL"),
-    memsize = 12,
     multicores = 6,
     output_dir = tempdir_py_sar
 )
@@ -571,7 +563,7 @@ After creating the two regular cubes, we can merge them. Considering that the ti
 # merge Sentinel-1 and Sentinel-2 cubes
 cube_s1_s2 <- sits_merge(cube_s2_reg, cube_s1_reg)
 
-# plot a an image with both SAR and optical bands
+# plot an image with both SAR and optical bands
 plot(cube_s1_s2, red = "B11", green = "B8A", blue = "VH")
 ```
 ## Python
@@ -580,7 +572,7 @@ plot(cube_s1_s2, red = "B11", green = "B8A", blue = "VH")
 # merge Sentinel-1 and Sentinel-2 cubes
 cube_s1_s2 = sits_merge(cube_s2_reg, cube_s1_reg)
 
-# plot a an image with both SAR and optical bands
+# plot an image with both SAR and optical bands
 plot(cube_s1_s2, red = "B11", green = "B8A", blue = "VH")
 ```
 ```{r}
@@ -595,7 +587,7 @@ plot(cube_s1_s2, red = "B11", green = "B8A", blue = "VH")
 #| fig-cap: |
 #|     Sentinel-2 and Sentinel-1 RGB composite for tile 22LBL.
 #| out-width: 80%
-# plot a an image with both SAR and optical bands
+# plot an image with both SAR and optical bands
 plot(cube_s1_s2, red = "B11", green = "B8A", blue = "VH")
 ```
 :::
@@ -635,7 +627,7 @@ plot(s2_cube_19HCC, red = "B12", green = "B8A", blue = "B04")
 s2_cube_19HCC = sits_cube(
   source = "MPC",
   collection = "SENTINEL-2-L2A",
-  tiles = "19CC",
+  tiles = "19HCC",
   bands = ("B04", "B8A", "B12", "CLOUD"),
   start_date = "2021-01-01",
   end_date = "2021-03-31"
@@ -669,7 +661,7 @@ Then, we produce a regular data cube to use for classification. In this example,
 #| warning: false
 #| cache: true
 # set output dir if it does not exist 
-tempdir_r_s2_19HCC <- "~/sitsbook/tempdir/R/dc_merge/s2_19HCC"
+tempdir_r_s2_19HCC <- file.path(tempdir_r, "s2_19HCC")
 
 dir.create(tempdir_r_s2_19HCC, showWarnings = FALSE)
 
@@ -698,7 +690,7 @@ s2_cube_19HCC_reg = sits_regularize(
 ```
 :::
 
-The next step is recover the DEM for the area. For this purpose, we will use the Copernicus Global DEM-30, and select the area covered by the tile. As explained in the MPC access section above, the Copernicus DEM tiles are stored as 1$^\circ$ by 1$^\circ$ grid. For them to match an MGRS tile, they have to be regularized in a similar way as the Sentinel-1 images, as shown below. To select a DEM, no temporal information is required.
+The next step is to recover the DEM for the area. For this purpose, we will use the Copernicus Global DEM-30, and select the area covered by the tile. As explained in Chapter [Analysis-ready image collections](https://e-sensing.github.io/sitsbook/dc_ardcollections.html), the Copernicus DEM tiles are stored as a 1$^\circ$ by 1$^\circ$ grid. For them to match an MGRS tile, they have to be regularized in a similar way as the Sentinel-1 images, as shown below. To select a DEM, no temporal information is required.
 
 :::{.panel-tabset}
 ## R
@@ -744,7 +736,7 @@ After obtaining the 1$^\circ$ by 1$^\circ$ data cube covering the selected tile,
 #|     Copernicus DEM-30 covering tile 19HCC.
 #| out-width: 80%
 # set output dir if it does not exist 
-tempdir_r_dem_19HCC <- "~/sitsbook/tempdir/R/dc_merge/dem_19HCC"
+tempdir_r_dem_19HCC <- file.path(tempdir_r, "dem_19HCC")
 
 # create directory
 dir.create(tempdir_r_dem_19HCC, showWarnings = FALSE)
@@ -753,7 +745,6 @@ dir.create(tempdir_r_dem_19HCC, showWarnings = FALSE)
 dem_cube_19HCC_reg <- sits_regularize(
   cube = dem_cube_19HCC,
   res = 30,
-  bands = "ELEVATION",
   tiles = "19HCC",
   output_dir = tempdir_r_dem_19HCC
 )
@@ -772,7 +763,6 @@ tempdir_py_dem_19HCC.mkdir(parents=True, exist_ok=True)
 dem_cube_19HCC_reg = sits_regularize(
   cube = dem_cube_19HCC,
   res = 30,
-  bands = "ELEVATION",
   tiles = "19HCC",
   output_dir = tempdir_py_dem_19HCC
 )
@@ -803,7 +793,6 @@ There are two ways to combine multitemporal data cubes with DEM data. The first 
 ## R
 ```{r}
 #| label: add-base-cube-dem
-#| results: hide
 #| warning: false
 #| cache: true
 merged_cube_base <- sits_add_base_cube(s2_cube_19HCC_reg, dem_cube_19HCC_reg)
@@ -818,7 +807,6 @@ merged_cube_base["base_info"][0]
 ```{r}
 #| echo: false
 #| label: py-add-base-cube-dem
-#| results: hide
 #| warning: false
 #| cache: true
 merged_cube_base$base_info[[1]]
@@ -833,7 +821,6 @@ The alternative is to combine the image data cube and the DEM using `sits_merge(
 ## R
 ```{r}
 #| label: merge-cube-dem
-#| results: hide
 #| warning: false
 #| cache: true
 merged_cube <- sits_merge(s2_cube_19HCC_reg, dem_cube_19HCC_reg)
@@ -843,7 +830,7 @@ merged_cube$file_info[[1]]
 ## Python
 ```{python}
 #| eval: false
-merged_cube = sits_merge(s2_cube_19HBA_reg, dem_cube_19HBA_reg)
+merged_cube = sits_merge(s2_cube_19HCC_reg, dem_cube_19HCC_reg)
 merged_cube["file_info"][0]
 ```
 ```{r}

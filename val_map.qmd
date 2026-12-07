@@ -3,10 +3,6 @@ title: "Map accuracy assessment"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/map-accuracy-assessment" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter {-}
 
 :::{.panel-tabset}
@@ -87,7 +83,7 @@ plot(rondonia_2022_class, legend_position = "inside")
 #| echo: true
 #| eval: false
 # Read classified data cube from Hugging Face
-rondonia_2022_class <- sits_from_hf(
+rondonia_2022_class = sits_from_hf(
     repo = "e-sensing/book_Rondonia_2022_class",
     type = "dataset",
     output_dir = tempdir_class
@@ -241,6 +237,8 @@ In the example below, we choose the "alloc_120" option from the sampling design 
 #| echo: true
 #| eval: true
 #| cache: true
+# Set seed for reproducibility
+set.seed(27072017)
 # Generate a set of stratified samples for measuring area accuracy
 ro_samples_sf <- sits_stratified_sampling(
     cube = rondonia_2022_class,
@@ -259,11 +257,14 @@ sf::st_write(ro_samples_sf,
 ## Python
 ```{python}
 #| eval: false
+# Set seed for reproducibility
+r_set_seed(27072017)
 # Generate a set of stratified samples for measuring area accuracy
 ro_samples_sf = sits_stratified_sampling(
     cube = rondonia_2022_class,
     sampling_design = ro_sampling_design,
     alloc = "alloc_120",
+    overhead = 1.2,
     multicores = 4
 )
 # The output of sits_stratified_samples is an `sf` object
@@ -338,17 +339,17 @@ rondonia_2022_reclass <- sits_reclassify(
 ## Python
 ```{python}
 #| eval: false
-rondonia_2022_reclass <- sits_reclassify(
+rondonia_2022_reclass = sits_reclassify(
     cube = rondonia_2022_class,
     mask = rondonia_2022_class,
     rules = dict(
-        "Forest" = MaskValue.in_([
+        Forest = MaskValue.in_([
             "Mountainside_Forest",
             "Forest",
             "Riparian_Forest",
             "Seasonally_Flooded"
         ]),
-        "Clear_Cut" = MaskValue.in_([
+        Clear_Cut = MaskValue.in_([
             "Clear_Cut_Bare_Soil",
             "Clear_Cut_Burned_Area",
             "Clear_Cut_Vegetation"
@@ -416,7 +417,7 @@ area_accuracy$error_matrix
 ```{python}
 #| eval: false
 # Show the confusion matrix
-area_accuracy$error_matrix
+area_accuracy["error_matrix"]
 ```
 ```{r}
 #| echo: false
@@ -425,7 +426,7 @@ area_accuracy$error_matrix
 ```
 :::
 
-The results show a clear distinction between forest areas and those associated with deforestation (`Clear_Cut`). It also shows a possible source of confusion between wetlands and clear-cut areas, suggesting that additional training samples for those classes could improve performance.
+The overall area-weighted accuracy is 94%. The results show a clear distinction between forest areas and those associated with deforestation (`Clear_Cut`), with user's and producer's accuracies above 90% for both classes. The error-adjusted area of `Forest` is about 1 million ha smaller than the mapped area, while the areas of `Clear_Cut` and `Wetland` are larger than mapped. The `Water` and `Wetland` classes have low producer's accuracies (69% and 61%): some reference points of these classes have been mapped as `Forest` or `Clear_Cut`, suggesting that additional training samples for these classes could improve performance.
 
 ## Summary
 

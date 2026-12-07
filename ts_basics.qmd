@@ -3,9 +3,6 @@ title: "Basic operations on image time series"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/basic-operations-on-image-time-series" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
 
 ### Configurations to run this chapter{-}
 
@@ -49,7 +46,7 @@ pd.set_option('display.max_rows', 10)
 
 ## Data structure for image time series
 
-In `sits`, time series are stored in a data frame data structure, both in R and Python. The following code shows the first three lines of a time series containing 1,837 labeled samples of land classes in Mato Grosso state of Brazil. The samples are designated as `samples_matogrosso_mod13q1` and are available from package `sitsdata`. The samples have time series extracted from the MODIS MOD13Q1 product from 2000 to 2016, provided every 16 days at 250 m resolution in the Sinusoidal projection. Based on ground surveys and high-resolution imagery, it includes samples of seven classes: `Forest`, `Cerrado`, `Pasture`, `Soy_Fallow`, `Soy_Cotton`, `Soy_Corn`, and `Soy_Millet`.
+In `sits`, time series are stored in a data frame data structure, both in R and Python. The following code shows the first four lines of a time series data set containing 1,837 labeled samples of land classes in Mato Grosso state of Brazil. The samples are designated as `samples_matogrosso_mod13q1` and are available from Hugging Face. The samples have time series extracted from the MODIS MOD13Q1 product from 2000 to 2016, provided every 16 days at 250 m resolution in the Sinusoidal projection, with four bands (NDVI, EVI, NIR, and MIR). Based on ground surveys and high-resolution imagery, it includes samples of seven classes: `Forest`, `Cerrado`, `Pasture`, `Soy_Fallow`, `Soy_Cotton`, `Soy_Corn`, and `Soy_Millet`.
 
 :::{.panel-tabset}
 ## R
@@ -88,7 +85,7 @@ samples_matogrosso_mod13q1[1:4,]
 ```
 :::
 
-The time series data frame contains data and metadata. The first six columns contain spatial and temporal information, the label assigned to the sample, and the data cube from where the data has been extracted. The first sample has been labeled `Pasture` at location (-58.5631, -13.8844), being valid for the period (2006-09-14, 2007-08-29). Informing the dates where the label is valid is crucial for correct classification. In this case, the researchers labeling the samples used the agricultural calendar in Brazil. The relevant dates for other applications and other countries will likely differ from those used in the example. The `time_series` column contains the time series data for each spatiotemporal location. This data is also organized as a data frame, with a column with the dates and the other columns with the values for each spectral band.
+The time series data frame contains data and metadata. The first six columns contain spatial and temporal information, the label assigned to the sample, and the data cube from where the data has been extracted. The first sample has been labeled `Pasture` at location (-57.794, -9.757), being valid for the period (2006-09-14, 2007-08-29). Informing the dates where the label is valid is crucial for correct classification. In this case, the researchers labeling the samples used the agricultural calendar in Brazil. The relevant dates for other applications and other countries will likely differ from those used in the example. The `time_series` column contains the time series data for each spatiotemporal location. This data is also organized as a data frame, with a column with the dates and the other columns with the values for each spectral band.
 
 ## Utilities for handling time series
 
@@ -165,7 +162,7 @@ summary(samples_new_labels)
 ```
 :::
 
-The following code uses `sits_select()` to get a subset of the sample dataset with two bands (NDVI and EVI), and whose labels is `Cerrado`.
+The following code uses `sits_select()` to get a subset of the sample dataset with the NDVI band and whose label is `Cerrado`.
 
 :::{.panel-tabset}
 ## R
@@ -276,7 +273,7 @@ knitr::include_graphics("./images/view_samples.png")
 
 ## Patterns of training samples
 
-When dealing with large time series, it is useful to obtain a single plot that captures the essential temporal variability of each class. Following the work on the `dtwSat` R package [@Maus2019], we use a generalized additive model (GAM) to obtain a single time series based on statistical approximation. In a GAM, the predictor depends linearly on a smooth function of the predictor variables.
+When dealing with large time series, it is useful to obtain a single plot that captures the essential temporal variability of each class. Following the work on the `dtwSat` R package [@Maus2019], we use a generalized additive model (GAM) to obtain a single time series based on statistical approximation. In a GAM, the response variable depends linearly on smooth functions of the predictor variables.
 
 $$
 y = \beta_{0} + f(x) + \epsilon, \epsilon \sim N(0, \sigma^2).
@@ -350,7 +347,7 @@ Meyer and Pebesma propose using a spatial distance distribution plot, which disp
 | `samples` | the training data. |
 | `roi` | study area expressed as an `sf` object. |
 | `n` | maximum number of samples for each distribution (default = 1000) |
-| `crs` | coordinate reference system for the samples(default = "EPSG:4326". |
+| `crs` | coordinate reference system for the samples (default = "EPSG:4326"). |
 
 The example below shows how to use `sits_geo_dist()`.
 
@@ -368,8 +365,8 @@ The example below shows how to use `sits_geo_dist()`.
 #| fig-align: center
 #| fig-cap: | 
 #|    Distribution of sample-to-sample and sample-to-prediction distances.
-# Set seed
-set.seed(777)
+# Set seed for reproducibility
+set.seed(27072017)
 # Read a shapefile for the state of Mato Grosso, Brazil
 mt_shp <- system.file("extdata/shapefiles/mato_grosso/mt.shp",
                       package = "sits")
@@ -395,12 +392,10 @@ plot(distances)
 ```{python}
 #| label: py-fig-ts-geodist
 #| eval: false
-# Set seed
-r_set_seed(777)
 # Import GeoPandas
 import geopandas as gpd
-# set seed 
-r_set_seed(777)
+# Set seed for reproducibility
+r_set_seed(27072017)
 
 # Read a shapefile for the state of Mato Grosso, Brazil
 mt_shp = r_package_dir("extdata/shapefiles/mato_grosso/mt.shp",
@@ -636,7 +631,7 @@ points = sits_get_data(cube = raster_cube,
                         samples = samples_csv_file)
 
 # Show the tibble with the first three points
-points[1:3]
+points[0:3]
 ```
 ```{r}
 #| label: py-ts-csv-samples-raster-cache

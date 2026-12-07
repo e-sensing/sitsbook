@@ -37,7 +37,7 @@ dir.create(tempdir_r_emb, showWarnings = FALSE, recursive = TRUE)
 from pysits import *
 from pathlib import Path
 # set tempdir if it does not exist
-tempdir_py = Path.home() / "sitsbook/tempdir/Python/emb_exemple"
+tempdir_py = Path.home() / "sitsbook/tempdir/Python/emb_examples"
 tempdir_py_class = Path.home() / "sitsbook/tempdir/Python/emb_examples/class"
 tempdir_py_data = Path.home() / "sitsbook/tempdir/Python/emb_examples/data"
 tempdir_py_bdc = Path.home() / "sitsbook/tempdir/Python/emb_examples/bdc"
@@ -52,7 +52,7 @@ tempdir_py_emb.mkdir(parents=True, exist_ok=True)
 
 ## Overview
 
-The `sits` package allows building of customized embeddings of data cubes using self-supervised learning. Any regular data cube, including multi-year and multi-modal ones, can be used as input. It is also recommended, but not mandatory, that a classified data cube for the same region and timeframe is used as a basis for selecting a stratified training sample. Users can thus design regional foundational models designed for specific cases and thus produce embeddings that are arguably better align with their desired products.  
+The `sits` package allows building of customized embeddings of data cubes using self-supervised learning. Any regular data cube, including multi-year and multi-modal ones, can be used as input. It is also recommended, but not mandatory, that a classified data cube for the same region and timeframe is used as a basis for selecting a stratified training sample. Users can thus design regional foundational models designed for specific cases and thus produce embeddings that are arguably better aligned with their desired products.  
 
 The embedding workflow takes satellite image time series, learns a compact
 representation with a deep-learning encoder, and then runs a standard
@@ -90,7 +90,7 @@ The results from each processing step are available in the Hugging Face reposito
 
 ## Producing a two year data cube for the Cerrado
 
-The first step is to select a set of BDC tiles that represent the diversity of the Cerrado. The BDC uses three hierarchical grids based on the Albers Equal Area projection and SIRGAS 2000 datum. The medium grid is used for Landsat-8 OLI collections at 30 m resolution; tiles have an extent of 211.2 $\times$ 211.2 km^2^, and each image has 7040 $\times$ 7040 pixels. The data cubes in the BDC are regularly spaced in time and cloud-corrected [@Ferreira2020a]. The tiles can be viewed in the [BDC Explorer]()
+The first step is to select a set of BDC tiles that represent the diversity of the Cerrado. The BDC uses three hierarchical grids based on the Albers Equal Area projection and SIRGAS 2000 datum. The medium grid is used for Landsat-8 OLI collections at 30 m resolution; tiles have an extent of 211.2 $\times$ 211.2 km^2^, and each image has 7040 $\times$ 7040 pixels. The data cubes in the BDC are regularly spaced in time and cloud-corrected [@Ferreira2020a]. The tiles can be viewed in the [BDC Explorer](https://data.inpe.br/bdc/explorer/).
 
 The tiles of the BDC cover a rectangular area that extends beyond the Cerrado. To classify only pixels inside the biome, we retrieve a GeoPackage file with the Cerrado limits, which will be used as the region of interest (`roi`) in the regularization and classification. For reference, the results of this processing step have been already saved in the Hugging Face repository. 
 
@@ -184,7 +184,7 @@ cerrado_cube_bdc = sits_cube(
     start_date = "2017-01-01",
     end_date = "2018-12-31",
     multicores = 8,
-    progress = TRUE
+    progress = True
 )
 ```
 :::
@@ -216,8 +216,8 @@ cerrado_cube_local = sits_cube_copy(
     cube  = cerrado_cube_bdc,
     roi = cerrado_limits,
     multicores = 8,
-    output_dir = tempdir_r_bdc,
-    progress = TRUE
+    output_dir = tempdir_py_bdc,
+    progress = True
 )
 ```
 :::
@@ -234,6 +234,7 @@ The next step is to produce a regular data cube with monthly intervals.
 cerrado_cube_reg_2018 <- sits_regularize(
     cube  = cerrado_cube_local,
     period = "P1M",
+    res = 30,
     roi = cerrado_limits,
     multicores = 8,
     output_dir = tempdir_r_data,
@@ -252,10 +253,11 @@ plot(cerrado_cube_reg_2018, tile = "009010", date = "2017-07-01",
 cerrado_cube_reg_2018 = sits_regularize(
     cube  = cerrado_cube_local,
     period = "P1M",
+    res = 30,
     roi = cerrado_limits,
     multicores = 8,
-    output_dir = tempdir_r_data,
-    progress = TRUE
+    output_dir = tempdir_py_data,
+    progress = True
 )
 # plot a tile and date of the regular cube
 plot(cerrado_cube_reg_2018, tile = "009010", date = "2017-07-01", 
@@ -279,7 +281,7 @@ The first step is to build an encoder adapted to the region of interest. Self-su
 
 As discussed in the chapter ["Building regional embeddings: a simple example"](https://e-sensing.github.io/sitsbook/emb_build.html), the samples for SSL can be obtained either by random sampling of a data cube (`sits_random_sampling()`) or by stratified sampling based on an existing classified map (`sits_stratified_sampling()`). The second approach is preferable since it ensures that less frequent classes are well represented. 
 
-The code below retrieves the samples used to train the encoder from Hugging Face. As described in the chapter ["Embedding Methods in SITS"](https://e-sensing.github.io/sitsbook/emb_methods.html), this set contains about 480,000 Landsat-8 time series covering the Brazilian Cerrado between 2017 and 2024. The result is a `sits` tibble, with one row per sample and the time series stored in the `time_series` column. Any labels in the sample set are ignored by the SSL method.
+The code below retrieves the samples used to train the encoder from Hugging Face. As described in the chapter ["Embedding Methods in SITS"](https://e-sensing.github.io/sitsbook/emb_methods.html), this set contains  647,967 Landsat-8 time series covering the Brazilian Cerrado between 2017 and 2024. The result is a `sits` tibble, with one row per sample and the time series stored in the `time_series` column. Any labels in the sample set are ignored by the SSL method.
 
 :::{.panel-tabset}
 ## R
@@ -319,6 +321,8 @@ The result is an object of class `sits_encoder`, which contains the trained weig
 #
 # Create and save LeJEPA encoder
 #
+# Set seed for reproducibility
+set.seed(27072017)
 lejepa_encoder <- sits_pre_train(
     samples = pretrain_samples,
     rl_method = sits_ssl_lejepa(
@@ -336,7 +340,9 @@ lejepa_encoder <- sits_pre_train(
 #
 # Create LeJEPA encoder
 #
-lejepa_encoder <- sits_pre_train(
+# Set seed for reproducibility
+r_set_seed(27072017)
+lejepa_encoder = sits_pre_train(
     samples = pretrain_samples,
     rl_method = sits_ssl_lejepa(
         embedding_dim = 64,
@@ -353,7 +359,7 @@ lejepa_encoder <- sits_pre_train(
 
 Once the encoder is available, it can be applied to a data cube. For each pixel, the encoder takes the full time series of all bands and produces a vector of 64 values. The result is an embedding cube, which has the same spatial extent and resolution as the original cube, but where each band corresponds to one dimension of the embedding and there is no temporal dimension. An embedding cube is much more compact than the original cube and can be used as input to standard classification methods.
 
-We start by downloading the Landsat-8 regular data cube for 2018 from Hugging Face. The files are stored in the directory `tempdir_r_data` (or `tempdir_py_data`) and the function returns a `sits` data cube that describes them. Note that the bands and the number of time steps of this cube must match those of the samples used to train the encoder; otherwise `sits_encode()` will fail. 
+We start by downloading the Landsat-8 regular monthly data cube for 2017–2018 from Hugging Face. The files are stored in the directory `tempdir_r_data` (or `tempdir_py_data`) and the function returns a `sits` data cube that describes them. Note that the bands and the number of time steps of this cube must match those of the samples used to train the encoder; otherwise `sits_encode()` will fail. 
 
 :::{.panel-tabset}
 ## R
@@ -389,7 +395,7 @@ plot(cerrado_cube_reg_2018, tile = "015009", date = "2017-07-01",
 #| echo: false
 #| out-width: 80%
 #| fig-cap: |
-#|   Plot of regular one-month cube for tile 009010 and date "2017-07-01".
+#|   Plot of regular one-month cube for tile 015009 and date "2017-07-01".
 #| fig-align: center
 knitr::include_graphics("./images/emb_cube_cerrado_reg_015009.png")
 ```
@@ -577,6 +583,8 @@ To test the hypothesis that classifiers trained on embeddings need a small numbe
 #
 #  Reduce the number of samples
 #
+# Set seed for reproducibility
+set.seed(27072017)
 labelled_samples_red <- sits_sample(labelled_samples, frac = 0.2)
 ```
 ## Python
@@ -585,6 +593,8 @@ labelled_samples_red <- sits_sample(labelled_samples, frac = 0.2)
 #
 #  Reduce the number of samples
 #
+# Set seed for reproducibility
+r_set_seed(27072017)
 labelled_samples_red = sits_sample(labelled_samples, frac = 0.2)
 ```
 :::
@@ -633,6 +643,8 @@ With the encoded samples, we train a classification model using `sits_train()`. 
 #
 # Build an MLP model for classification
 #
+# Set seed for reproducibility
+set.seed(27072017)
 mlp_model <- sits_train(
     samples = samples_lejepa,
     ml_method = sits_mlp(
@@ -649,6 +661,8 @@ mlp_model <- sits_train(
 #
 # Build an MLP model for classification
 #
+# Set seed for reproducibility
+r_set_seed(27072017)
 mlp_model = sits_train(
     samples = samples_lejepa,
     ml_method = sits_mlp(
@@ -675,6 +689,7 @@ We now classify the embedding cube with `sits_classify()`, using the MLP model a
 cube_probs <- sits_classify(
     data = lejepa_embedding,
     ml_model = mlp_model,
+    roi = cerrado_limits,
     memsize = 12,
     multicores = 6,
     gpu_memory = 12,
@@ -717,22 +732,20 @@ cube_smooth <- sits_smooth(
     cube = cube_probs,
     memsize = 30,
     multicores = 10,
-    gpu_memory = 12,
-    batch_size = 4096,
-    output_dir = tempdir_r_class
+    output_dir = tempdir_r_class,
+    version = "lejepa"
 )
 ```
 ## Python
 ```{python}
 #| eval: false
 #
-# Produce a classification map
+# Produce a smoothed cube
+#
 cube_smooth = sits_smooth(
     cube = cube_probs,
     memsize = 30,
     multicores = 10,
-    gpu_memory = 12,
-    batch_size = 4096,
     output_dir = tempdir_py_class,
     version = "lejepa"
 )

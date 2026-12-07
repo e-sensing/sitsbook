@@ -3,10 +3,6 @@ title: "Uncertainty and active learning"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/uncertainty-and-active-learning" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -121,7 +117,7 @@ The parameters for `sits_uncertainty()` are:
 | Parameter | Meaning |
 |:----------|:--------|
 | `cube` | a probability data cube. |
-| `type` | the uncertainty measure (default is `least`). |
+| `type` | the uncertainty measure (default is `entropy`). |
 | `output_dir` | the output directory for image files. |
 | `multicores` | number of cores to run the function (default = 2). |
 | `memsize` | maximum overall memory (in GB) to run the function (default = 4). |
@@ -131,9 +127,9 @@ The parameters for `sits_uncertainty()` are:
 
 The following case study shows how uncertainty measures can be used in the context of active learning. The study area is a subset of one Sentinel-2 tile in the state of Rondonia, Brazil. The work aims to detect deforestation in Brazilian Amazonia.
 
-The study area is close to the Samuel Hydroelectric Dam, located on the Madeira River in the Brazilian state of Rondônia. Building the dam led to a loss of 56,000 ha of native forest. The dam's construction caused the displacement of several indigenous communities and traditional populations, leading to social and cultural disruption. Additionally, flooding large forest areas resulted in losing habitats and biodiversity, including several endangered species. The dam has altered the natural flow of the Madeira River, leading to changes in water quality and temperature and affecting the aquatic life that depends on the river. The changes in river flow have also impacted the navigation and transportation activities of the local communities [@Fearnside2005].
+The study area is close to the Samuel Hydroelectric Dam, located on the Jamari River, a tributary of the Madeira River, in the Brazilian state of Rondônia. Building the dam led to a loss of 56,000 ha of native forest. The dam's construction caused the displacement of several indigenous communities and traditional populations, leading to social and cultural disruption. Additionally, flooding large forest areas resulted in losing habitats and biodiversity, including several endangered species. The dam has altered the natural flow of the Jamari River, leading to changes in water quality and temperature and affecting the aquatic life that depends on the river. The changes in river flow have also impacted the navigation and transportation activities of the local communities [@Fearnside2005].
 
-The first step is to produce a regular data cube for the chosen area from 2020-06-01 to 2021-09-01. To reduce processing time and storage, we use only three bands (B02, B8A, and B11) plus the cloud band, and take a small area outside the tile. After obtaining a regular cube, we plot the study area in two dates during the temporal interval of the data cube. The first image is taken at the beginning of the dry season in 2020-07-04, when the inundation area of the dam was covered by shallow water.
+The first step is to produce a regular data cube for the chosen area from 2020-06-01 to 2021-09-01. To reduce processing time and storage, we use only three bands (B02, B8A, and B11) plus the cloud band (SCL), and take a small area inside the tile. After obtaining a regular cube, we plot the study area in two dates during the temporal interval of the data cube. The first image is taken at the beginning of the dry season in 2020-07-04, when the inundation area of the dam was covered by shallow water.
 
 :::{.panel-tabset}
 ## R
@@ -141,7 +137,7 @@ The first step is to produce a regular data cube for the chosen area from 2020-0
 #| label: uncert-rondonia20LMR
 #| cache: true
 #| warning: false
-#| result: false
+#| results: false
 # Select a S2 tile
 s2_cube_ro <- sits_cube(
       source = "AWS",
@@ -153,7 +149,7 @@ s2_cube_ro <- sits_cube(
       progress = FALSE
 )
 
-# Select a small area outside the tile
+# Select a small area inside the tile
 roi = c(lon_max = -63.25790, lon_min = -63.6078, 
         lat_max = -8.72290, lat_min = -8.95630)
 
@@ -182,7 +178,7 @@ s2_cube_ro = sits_cube(
       progress = False
 )
 
-# Select a small area outside the tile
+# Select a small area inside the tile
 roi = dict(lon_max = -63.25790, lon_min = -63.6078, 
         lat_max = -8.72290, lat_min = -8.95630)
 
@@ -243,7 +239,7 @@ plot(s2_reg_cube_ro,
 ```
 :::
 
-The second image is from 2020-11-09 and shows that most of the inundation area dries during the dry season. In early November 2020, after the end of the dry season, the inundation area is dry and has a response similar to bare soil and burned areas. The Madeira River can be seen running through the dried inundation area.
+The second image is from 2020-11-09 and shows that most of the inundation area dries during the dry season. In early November 2020, after the end of the dry season, the inundation area is dry and has a response similar to bare soil and burned areas. The Jamari River can be seen running through the dried inundation area.
 
 :::{.panel-tabset}
 ## R
@@ -345,7 +341,7 @@ plot(
 ```
 :::
 
-The next step is to classify this study area using a training set with 480 time series collected over the state of Rondonia (Brazil) for detecting deforestation. The training set uses 4 classes (`Burned_Area`, `Forest`, `Highly_Degraded`, and `Cleared_Area`). The cube is classified using a Random Forest model, post-processed by Bayesian smoothing, and then labeled.
+The next step is to classify this study area using a training set with 393 time series collected over the state of Rondonia (Brazil) for detecting deforestation. The training set uses 4 classes (`Burned_Area`, `Forest`, `Highly_Degraded`, and `Cleared_Area`). The cube is classified using a Random Forest model, post-processed by Bayesian smoothing, and then labeled.
 
 We first recover the training data from Hugging Face. 
 
@@ -400,8 +396,8 @@ summary(samples_prodes_4classes)
 #| fig-align: "center"
 #| fig-cap: |
 #|   First classified map for area in Rondonia near Samuel dam.
-set.seed(290356)
-library(sitsdata)
+# set seed for reproducibility
+set.seed(27072017)
 
 # Select the same three bands used in the data cube
 samples_4classes_3bands <- sits_select(
@@ -435,12 +431,13 @@ s2_cube_label <- sits_label_classification(
     memsize = 16,
     multicores = 4)
 
-plot(s2_cube_label, label_position = "outside")
+plot(s2_cube_label, legend_position = "outside")
 ```
 ## Python
 ```{python}
 #| eval: false
-r_set_seed(290356)
+# set seed for reproducibility
+r_set_seed(27072017)
 
 # Select the same three bands used in the data cube
 samples_4classes_3bands = sits_select(
@@ -474,7 +471,7 @@ s2_cube_label = sits_label_classification(
     memsize = 16,
     multicores = 4)
 
-plot(s2_cube_label, label_position = "outside")
+plot(s2_cube_label, legend_position = "outside")
 ```
 ```{r}
 #| echo: false
@@ -487,7 +484,7 @@ plot(s2_cube_label, label_position = "outside")
 #| fig-align: "center"
 #| fig-cap: |
 #|   First classified map for area in Rondonia near Samuel dam.
-plot(s2_cube_label, label_position = "outside")
+plot(s2_cube_label, legend_position = "outside")
 ```
 :::
 
@@ -552,7 +549,7 @@ As expected, the places of highest uncertainty are those covered by surface wate
 #| label: uncert-rondonia20LMR-sampling
 #| cache: true
 #| warning: false
-#| result: false
+#| results: false
 # Find samples with high uncertainty
 new_samples <- sits_uncertainty_sampling(
     uncert_cube = s2_cube_uncert,
@@ -654,7 +651,7 @@ s2_cube_label_v2 <- sits_label_classification(
     multicores = 4)
 
 # Plot the second version of the classified cube
-plot(s2_cube_label_v2, label_position = "outside")
+plot(s2_cube_label_v2, legend_position = "outside")
 ```
 ## Python
 ```{python}
@@ -707,7 +704,7 @@ s2_cube_label_v2 = sits_label_classification(
     multicores = 4)
 
 # Plot the second version of the classified cube
-plot(s2_cube_label_v2, label_position = "outside")
+plot(s2_cube_label_v2, legend_position = "outside")
 ```
 ```{r}
 #| echo: false
@@ -721,11 +718,11 @@ plot(s2_cube_label_v2, label_position = "outside")
 #| fig-cap: |
 #|    Classified map for area in Rondonia near Samuel dam with added samples.
 # Plot the second version of the classified cube
-plot(s2_cube_label_v2, label_position = "outside")
+plot(s2_cube_label_v2, legend_position = "outside")
 ```
 :::
 
-The results show a significant quality gain over the earlier classification. There are still some areas of confusion in the exposed soils outside the inundation area, some of which have been classified as burned areas. It is also useful to show the uncertainty map associated with the second model.
+The results show a significant quality gain over the earlier classification. The inundation area of the dam is now classified as `Wetland`. There are still some areas of confusion, such as patches of exposed soil inside the inundation area, which have been classified as `Cleared_Area`. It is also useful to show the uncertainty map associated with the second model.
 
 :::{.panel-tabset}
 ## R
@@ -776,22 +773,12 @@ plot(s2_cube_uncert_v2)
 #| fig-align: "center"
 #| fig-cap: |
 #|    Uncertainty map for classification in Rondonia near Samuel dam - improved model.
-# Calculate the uncertainty cube
-s2_cube_uncert_v2 <- sits_uncertainty(
-    cube = s2_cube_bayes_v2,
-    type = "margin",
-    output_dir = tempdir_r,
-    version = "v2",
-    memsize = 16,
-    multicores = 4,
-    progress = TRUE)
-
 plot(s2_cube_uncert_v2)
 ```
 
 :::
 
-As the new uncertainty map shows, there is a significant improvement in the quality of the classification. The remaining areas of high uncertainty are those affected by the contrast between the wet and dry seasons close to the inundation area. These areas are low-lying places that sometimes are covered by water and sometimes are bare soil areas throughout the year, depending on the intensity of the rainy season. To further improve the classification quality, we could obtain new samples of those uncertain areas, label them, and add them to samples.
+As the new uncertainty map shows, there is a significant improvement in the quality of the classification. The remaining areas of high uncertainty are the borders between forest and cleared areas, and those affected by the contrast between the wet and dry seasons close to the inundation area. These areas are low-lying places that sometimes are covered by water and sometimes are bare soil areas throughout the year, depending on the intensity of the rainy season. To further improve the classification quality, we could obtain new samples of those uncertain areas, label them, and add them to samples.
 
 ## Summary
 

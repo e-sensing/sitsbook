@@ -3,9 +3,6 @@ title: "Algebraic operations on data cubes"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/computing-ndvi-and-other-spectral-indices" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
 
 ### Configurations to run this chapter {-}
 
@@ -40,7 +37,7 @@ tempdir_py.mkdir(parents=True, exist_ok=True)
 
 ## Pixel-based and neighborhood-based operations
 
-Pixel-based operations in remote sensing images refer to image processing techniques that operate on individual pixels or cells in an image without considering their spatial relationships with neighboring pixels. These operations are typically applied to each pixel in the image independently; they are used to extract information on spectral, radiometric, or spatial properties. Pixel-based operations produce spectral indexes which combine data from multiple bands.
+Pixel-based operations in remote sensing images refer to image processing techniques that operate on individual pixels or cells in an image without considering their spatial relationships with neighboring pixels. These operations are typically applied to each pixel in the image independently; they are used to extract information on spectral or radiometric properties. Pixel-based operations produce spectral indexes which combine data from multiple bands.
 
 Neighborhood-based operations are applied to groups of pixels in an image. The neighborhood is typically defined as a rectangular or circular region centered on a given pixel. These operations can be used for removing noise, detecting edges, and sharpening, among other uses.
 
@@ -65,7 +62,7 @@ First, we define a data cube for a tile in the state of Rondonia, Brazil, includ
 #| results: hide
 #| warning: false
 #| cache: true
-# Create an non-regular data cube from AWS
+# Create a non-regular data cube from AWS
 s2_cube <- sits_cube(
     source = "AWS",
     collection = "SENTINEL-S2-L2A-COGS",
@@ -88,7 +85,7 @@ reg_cube <- sits_regularize(
 ## Python
 ```{python}
 #| eval: false
-# Create an non-regular data cube from AWS
+# Create a non-regular data cube from AWS
 s2_cube = sits_cube(
     source = "AWS",
     collection = "SENTINEL-S2-L2A-COGS",
@@ -150,6 +147,7 @@ plot(reg_cube, band = "NDVI", palette = "RdYlGn")
 ```
 ```{r}
 #| label: py-fig-ops-ndvi
+#| echo: false
 #| results: hide
 #| warning: false
 #| cache: true
@@ -165,7 +163,7 @@ plot(reg_cube, band = "NDVI", palette = "RdYlGn")
 ```
 :::
 
-We now compare the traditional NDVI with another vegetation index computed using red-edge bands. The example below shows the NDRE1 index, obtained using bands B06 and B05. Sun et al. argue that a vegetation index built using bands B06 and B07 provides a better approximation to leaf area index estimates than NDVI [@Sun2020a]. Notice that the contrast between forests and deforested areas is more robust in the NDRE1 index than with NDVI.
+We now compare the traditional NDVI with another vegetation index computed using red-edge bands. The example below shows the NDRE1 index, obtained using bands B06 and B05. Sun et al. argue that a vegetation index built using bands B06 and B07 provides a better approximation to leaf area index estimates than NDVI [@Sun2020a]. Comparing the two figures, both indexes separate forests from deforested areas; however, NDVI values tend to saturate in dense forest, while NDRE1 shows more variation within forest areas, which can help to distinguish between different types of vegetation.
 
 :::{.panel-tabset}
 ## R
@@ -203,6 +201,7 @@ plot(reg_cube, band = "NDRE1",  palette = "RdYlGn")
 ```
 ```{r}
 #| label: py-fig-ops-ndre1
+#| echo: false
 #| results: hide
 #| warning: false
 #| cache: true
@@ -219,7 +218,7 @@ plot(reg_cube, band = "NDRE1",  palette = "RdYlGn")
 
 ## Spectral indexes for identifying burned areas
 
-Band combinations can also generate spectral indexes for detecting degradation by fires, which are an important element in environmental degradation. Forest fires significantly impact emissions and impoverish natural ecosystems [@Nepstad1999]. Fires open the canopy, making the microclimate drier and increasing the amount of dry fuel [@Gao2020]. One well-established technique for detecting burned areas with remote sensing images is the normalized burn ratio (NBR), the difference between the near-infrared and the short wave infrared band, calculated using bands B8A and B12.
+Band combinations can also generate spectral indexes for detecting degradation by fires, which are an important element in environmental degradation. Forest fires significantly impact emissions and impoverish natural ecosystems [@Nepstad1999]. Fires open the canopy, making the microclimate drier and increasing the amount of dry fuel [@Gao2020]. One well-established technique for detecting burned areas with remote sensing images is the normalized burn ratio (NBR), the normalized difference between the near-infrared and the short wave infrared bands, calculated using bands B8A and B12. The usual definition of NBR is $(B8A - B12)/(B8A + B12)$, where burned areas have low values. In the example below, we invert the sign of the index, computing $(B12 - B8A)/(B12 + B8A)$, so that burned areas have high values and are highlighted by the `Reds` palette. Note that bare soil in recently cleared areas also has high values of this index.
 
 :::{.panel-tabset}
 ## R
@@ -304,7 +303,7 @@ plot(reg_cube, band = "CVI", palette = "Greens")
 ## Python
 ```{python}
 #| eval: false
-# Calculate the NBR index
+# Calculate the CVI index
 reg_cube = sits_apply(reg_cube,
     CVI = "(B8A / B03) * (B05 / B03 )",
     normalized = False, 

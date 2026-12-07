@@ -3,10 +3,6 @@ title: "Reducing imbalances in training samples"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/reducing-imbalances-in-training-samples" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -61,7 +57,7 @@ The examples of this chapter use `samples_cerrado_mod13q1`, a set of time series
 #| warning: false
 #| cache: true
 # Load the samples from Hugging Face
-samples_cerrado_mod13q1 = sits_from_hf(
+samples_cerrado_mod13q1 <- sits_from_hf(
   repo = "e-sensing/samples_book",
   file = "samples_cerrado_mod13q1.parquet",
   type = "dataset"
@@ -103,7 +99,7 @@ summary(samples_cerrado_mod13q1_2bands)
 ```
 :::
 
-The Cerrado dataset is highly imbalanced. The three most frequent labels (`Dense_Woodland`, `Savanna`, and `Pasture`) include 53% of all samples, while the three least frequent labels (`Millet_Cotton`, `Silviculture`, and `Dunes`) comprise only 2.5% of the dataset. This is a good dataset to investigate the impact of rebalancing.
+The Cerrado dataset is highly imbalanced. The three most frequent labels (`Dense_Woodland`, `Savanna`, and `Rocky_Savanna`) include 54% of all samples, while the three least frequent labels (`Millet_Cotton`, `Silviculture`, and `Dunes`) comprise only 2.5% of the dataset. This is a good dataset to investigate the impact of rebalancing.
 
 ## Producing a balanced training set
 
@@ -120,7 +116,7 @@ The `sits_reduce_imbalance()` parameters are:
 | `n_samples_under` | maximum number of samples per class. All classes with more samples than this value are undersampled. |
 | `multicores` | number of cores for parallel processing. |
 
-The following example uses `sits_reduce_imbalance()` with the Cerrado samples used in the previous chapter. We generate a balanced dataset where all classes have a minimum of 1000 and a maximum of 1500 samples.
+The following example uses `sits_reduce_imbalance()` with the Cerrado samples used in the previous chapter. We aim to generate a balanced dataset where classes have between 1,000 and 1,500 samples. Since undersampling is based on SOM clusters, the resulting number of samples of the undersampled classes is approximate: in this example, the smallest classes (`Soy_Corn` and `Soy_Fallow`) end up with fewer than 900 samples and the largest one (`Dense_Woodland`) with about 1,500, and each label has between 6% and 12% of the full set. The exact numbers vary between runs, since undersampling is done in parallel.
 
 :::{.panel-tabset}
 ## R
@@ -128,6 +124,9 @@ The following example uses `sits_reduce_imbalance()` with the Cerrado samples us
 #| label: reduce-imbalance
 #| warning: false
 #| cache: true
+# Set seed for reproducibility
+set.seed(27072017)
+
 # Reducing imbalances in the Cerrado dataset
 balanced_samples <- sits_reduce_imbalance(
     samples = samples_cerrado_mod13q1_2bands,
@@ -136,14 +135,16 @@ balanced_samples <- sits_reduce_imbalance(
     multicores = 4)
 
 # Show summary of balanced samples
-# Some classes have more than 1500 samples due to the SOM map
-# Each label has between 10% and 6% of the full set
+# Undersampled classes may have more or fewer samples than the targets
+# Each label has between 6% and 12% of the full set
 summary(balanced_samples)
 ```
 
 ## Python
 ```{python}
 #| eval: false
+# Set seed for reproducibility
+r_set_seed(27072017)
 # Reducing imbalances in the Cerrado dataset
 balanced_samples = sits_reduce_imbalance(
     samples = samples_cerrado_mod13q1_2bands,
@@ -152,8 +153,8 @@ balanced_samples = sits_reduce_imbalance(
     multicores = 4)
     
 # Show summary of balanced samples
-# Some classes have more than 1500 samples due to the SOM map
-# Each label has between 10% and 6% of the full set
+# Undersampled classes may have more or fewer samples than the targets
+# Each label has between 6% and 12% of the full set
 summary(balanced_samples)
 ```
 ```{r}
@@ -185,7 +186,7 @@ som_cluster_bal <- sits_som_map(
     grid_xdim = 15,
     grid_ydim = 15,
     alpha = 1.0,
-    distance = "dtw",
+    distance = "euclidean",
     rlen = 20)
 
 # Produce a tibble with a summary of the mixed labels
@@ -204,7 +205,7 @@ som_cluster_bal = sits_som_map(
     grid_xdim = 15,
     grid_ydim = 15,
     alpha = 1.0,
-    distance = "dtw",
+    distance = "euclidean",
     rlen = 20)
     
 # Produce a tibble with a summary of the mixed labels
@@ -230,7 +231,7 @@ plot(som_eval)
 ```
 :::
 
-As shown in @fig-balanced-sommap, the balanced dataset shows less confusion per label than the unbalanced one, shown in the previous chapter. In this case, many classes that were confused with others in the original confusion map are now better represented. Reducing sample imbalance should be tried as an alternative to reducing the number of samples of the classes using SOM. In general, users should balance their training data for better performance.
+As shown in @fig-balanced-sommap, the balanced dataset shows less confusion per label than the unbalanced one, shown in the previous chapter. In this case, the classes with few samples, which were confused with others in the original confusion map, are now better represented. The share of samples with the majority label rises from 40% to more than 85% in the `Millet_Cotton` cluster, from 64% to about 80% in the `Fallow_Cotton` cluster, and from 63% to more than 90% in the `Silviculture` cluster. Almost all clusters now have at least 80% of samples of a single label. Some confusion remains between the agricultural classes: between 10% and 20% of the samples in the `Soy_Corn` cluster are labeled as `Soy_Fallow`, and about 10% of those in the `Fallow_Cotton` cluster are labeled as `Millet_Cotton`. Reducing sample imbalance should be tried as an alternative to reducing the number of samples of the classes using SOM. In general, users should balance their training data for better performance.
 
 ## Summary
 

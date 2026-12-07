@@ -3,9 +3,6 @@ title: "Hierarchical clustering of time series"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/hierarchical-clustering-of-time-series" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
 
 ### Configurations to run this chapter{-}
 
@@ -31,6 +28,7 @@ from pysits import *
 ```
 ```{python}
 #| echo: false
+#| eval: false
 import pandas as pd
 pd.set_option('display.max_columns', 7)
 pd.set_option('display.width', 600)
@@ -44,7 +42,7 @@ Given a set of training samples, experts should first cross-validate the trainin
 
 ## Dataset used in this chapter
 
-The examples of this chapter use the `cerrado_2classes` data, a set of time series for the Cerrado region of Brazil, the second largest biome in South America with an area of more than 2 million $\text{km}^2$. The data contains 746 samples divided into 2 classes (`Cerrado` and `Pasture`). Each time series covers 12 months (23 data points) from the MOD13Q1 product, and has 2 bands (EVI and NDVI). This dataset is available as part of the `sits` package.
+The examples of this chapter use the `cerrado_2classes` data, a set of time series for the Cerrado region of Brazil, the second largest biome in South America with an area of more than 2 million $\text{km}^2$. The data contains 746 samples divided into 2 classes (`Cerrado` and `Pasture`). Each time series covers 12 months (23 data points) from the MOD13Q1 product, and has 2 bands (EVI and NDVI). This dataset is available in Hugging Face and is retrieved with `sits_from_hf()`.
 
 :::{.panel-tabset}
 ## R
@@ -87,7 +85,7 @@ summary(cerrado_2classes)
 
 ## Hierarchical clustering for sample quality control
 
-The package provides two clustering methods to assess sample quality: Agglomerative Hierarchical Clustering (AHC) and Self-organizing Maps (SOM). These methods have different computational complexities. AHC has a computational complexity of $\mathcal{O}(n^2)$, given the number of time series $n$, whereas SOM complexity is linear. For large data, AHC requires substantial memory and running time; in these cases, SOM is recommended. This section describes how to run AHC in `sits`. The SOM-based technique is presented in the next section.
+The package provides two clustering methods to assess sample quality: Agglomerative Hierarchical Clustering (AHC) and Self-organizing Maps (SOM). These methods have different computational complexities. AHC has a computational complexity of $\mathcal{O}(n^2)$, given the number of time series $n$, whereas SOM complexity is linear. For large data, AHC requires substantial memory and running time; in these cases, SOM is recommended. This chapter describes how to run AHC in `sits`. The SOM-based technique is presented in the next chapter.
 
 AHC computes the dissimilarity between any two elements from a dataset. Depending on the distance functions and linkage criteria, the algorithm decides which two clusters are merged at each iteration. This approach is helpful for exploring samples due to its visualization power and ease of use [@Keogh2003]. In `sits`, AHC is implemented using `sits_cluster_dendro()`.
 
@@ -141,10 +139,11 @@ clusters <- sits_cluster_dendro(
 :::
 
 The `sits_cluster_dendro()` function has the following parameters:
+
 | Parameter | Meaning |
 |:----------|:--------|
 | `samples` | samples to be evaluated. |
-| `bands` | bands to be used (defualt is all the bands in the sample). |
+| `bands` | bands to be used (default is all the bands in the sample). |
 | `dist_method` | how to calculate the distance between two time series (default = "dtw_basic"). |
 | `linkage` | distance metric between clusters. The recommended linkage criteria are: `complete` or `ward.D2` (default = "ward.D2") |
 
@@ -177,7 +176,7 @@ sits_cluster_frequency(clusters)
 ```
 :::
 
-The cluster frequency table shows that each cluster has a predominance of either `Cerrado` or `Pasture` labels, except for cluster 3, which has a mix of samples from both labels. Such confusion may have resulted from incorrect labeling, inadequacy of selected bands and spatial resolution, or even a natural confusion due to the variability of the land classes. To remove cluster 3, use `dplyr::filter()`. The resulting clusters still contain mixed labels, possibly resulting from outliers. In this case, `sits_cluster_clean()` removes the outliers, leaving only the most frequent label. After cleaning the samples, the resulting set of samples is likely to improve the classification results.
+The cluster frequency table shows that each cluster has a predominance of either `Cerrado` or `Pasture` labels, except for cluster 3, which has a mix of samples from both labels (23 `Cerrado` and 28 `Pasture`). Such confusion may have resulted from incorrect labeling, inadequacy of selected bands and spatial resolution, or even a natural confusion due to the variability of the land classes. To remove cluster 3, use `dplyr::filter()`. The resulting clusters still contain mixed labels, possibly resulting from outliers. In this case, `sits_cluster_clean()` removes the outliers, leaving only the most frequent label. In this example, the cleaned set has 679 samples (363 `Cerrado` and 316 `Pasture`), and each remaining cluster contains samples of a single label. After cleaning the samples, the resulting set of samples is likely to improve the classification results.
 
 :::{.panel-tabset}
 ## R

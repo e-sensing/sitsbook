@@ -3,10 +3,6 @@ title: "Ensemble prediction with multiple models"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/ensemble-prediction-with-multiple-models" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -43,6 +39,7 @@ tempdir_data.mkdir(parents=True, exist_ok=True)
 ```
 ```{python}
 #| echo: false
+#| eval: false
 import pandas as pd
 pd.set_option('display.max_columns', 10)
 pd.set_option('display.width', 600)
@@ -70,7 +67,7 @@ To begin with, we retrieve the training data from Hugging Face.
 #| echo: true
 #| label: get-data-hf
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 # get the samples for deforestation in Rondonia from Hugging Face
 samples_deforestation_rondonia <- sits_from_hf(
@@ -95,7 +92,7 @@ samples_deforestation_rondonia = sits_from_hf(
 
 ## Recovering the data cube
 
-The first step is to recover the data cube which is available in the `sitsdata` package, and to select only the spectral bands.
+The first step is to recover the data cube, which is available in Hugging Face, and to select only the spectral bands.
 
 :::{.panel-tabset}
 ## R
@@ -103,7 +100,7 @@ The first step is to recover the data cube which is available in the `sitsdata` 
 #| echo: true
 #| label: fig-cube-20LMR
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -142,7 +139,7 @@ plot(
 #| echo: true
 #| eval: false 
 # Read data cube from Hugging Face
-ro_cube_20LMR <- sits_from_hf(
+ro_cube_20LMR = sits_from_hf(
     repo = "e-sensing/book_Rondonia20LMR",
     type = "dataset",
     output_dir = tempdir_data
@@ -171,7 +168,7 @@ plot(
 #| echo: false
 #| label: py-fig-cube-20LMR
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -203,7 +200,7 @@ We will train three models: Random Forest (RF), Lightweight Temporal Attention E
 #| echo: true
 #| label: fig-ensemble-rfor-probs
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -213,6 +210,8 @@ We will train three models: Random Forest (RF), Lightweight Temporal Attention E
 #| fig-align: center
 #| out-width: 80%
 # train a Random Forest model
+# Set seed for reproducibility
+set.seed(27072017)
 rfor_model <- sits_train(samples_deforestation_rondonia, sits_rfor())
 
 # classify the data cube
@@ -233,6 +232,8 @@ plot(ro_cube_20LMR_rfor_probs, labels = "Forest")
 #| eval: false
 
 # train a Random Forest model
+# Set seed for reproducibility
+r_set_seed(27072017)
 rfor_model = sits_train(samples_deforestation_rondonia, sits_rfor())
 
 # classify the data cube
@@ -252,7 +253,7 @@ plot(ro_cube_20LMR_rfor_probs, labels = "Forest")
 #| echo: false
 #| label: py-fig-ensemble-rfor-probs
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -274,7 +275,7 @@ plot(ro_cube_20LMR_rfor_probs, labels = "Forest")
 #| eval: true
 #| echo: true
 #| cache: true
-#| result: true
+#| results: markup
 ro_cube_20LMR_rfor_variance <- sits_variance(
     ro_cube_20LMR_rfor_probs, 
     window_size = 9,
@@ -302,7 +303,7 @@ summary(ro_cube_20LMR_rfor_variance)
 #| eval: true
 #| echo: false
 #| cache: true
-#| result: true
+#| results: markup
 summary(ro_cube_20LMR_rfor_variance)
 ```
 :::
@@ -316,7 +317,7 @@ Based on the variance values, we apply the smoothness hyperparameter according t
 #| echo: true
 #| label: fig-ensemble-rfor-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
@@ -392,13 +393,13 @@ plot(ro_cube_20LMR_rfor_class,
 #| echo: false
 #| label: py-fig-ensemble-rfor-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|   Plot of probabilities for class Forest produced by Random Forest algorithm.
+#|   Classified map produced by Random Forest algorithm.
 #| fig-align: center
 #| out-width: 100%
 plot(ro_cube_20LMR_rfor_class, 
@@ -417,7 +418,7 @@ The next step is to classify the same area using a tempCNN algorithm, as shown b
 #| echo: true
 #| label: fig-ensemble-tcnn-probs
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -427,6 +428,8 @@ The next step is to classify the same area using a tempCNN algorithm, as shown b
 #| fig-align: center
 #| out-width: 80%
 # train a tempcnn model
+# Set seed for reproducibility
+set.seed(27072017)
 tcnn_model <- sits_train(samples_deforestation_rondonia, 
                          sits_tempcnn())
 
@@ -448,6 +451,8 @@ plot(ro_cube_20LMR_tcnn_probs, labels = "Forest")
 ```{python}
 #| eval: false
 # train a tempcnn model
+# Set seed for reproducibility
+r_set_seed(27072017)
 tcnn_model = sits_train(samples_deforestation_rondonia, 
                          sits_tempcnn())
 
@@ -470,7 +475,7 @@ plot(ro_cube_20LMR_tcnn_probs, labels = "Forest")
 #| echo: false
 #| label: py-fig-ensemble-tcnn-probs
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -538,7 +543,7 @@ Based on the variance results, we perform a spatial smoothing and classify the d
 #| echo: true
 #| label: fig-ensemble-tcnn-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
@@ -615,7 +620,7 @@ plot(ro_cube_20LMR_tcnn_class,
 #| echo: false
 #| label: py-fig-ensemble-tcnn-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
@@ -640,7 +645,7 @@ The third model is the Lightweight Temporal Attention Encoder (LTAE), which has 
 #| echo: true
 #| label: fig-ensemble-ltae-probs
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -649,7 +654,9 @@ The third model is the Lightweight Temporal Attention Encoder (LTAE), which has 
 #|   Plot of probabilities for class Forest produced by LTAE algorithm.
 #| fig-align: center
 #| out-width: 80%
-# train a tempcnn model
+# train an LTAE model
+# Set seed for reproducibility
+set.seed(27072017)
 ltae_model <- sits_train(samples_deforestation_rondonia, sits_lighttae())
 
 # classify the data cube
@@ -669,7 +676,9 @@ plot(ro_cube_20LMR_ltae_probs, labels = "Forest")
 ## Python
 ```{python}
 #| eval: false
-# train a tempcnn model
+# train an LTAE model
+# Set seed for reproducibility
+r_set_seed(27072017)
 ltae_model = sits_train(samples_deforestation_rondonia, sits_lighttae())
 
 # classify the data cube
@@ -691,7 +700,7 @@ plot(ro_cube_20LMR_ltae_probs, labels = "Forest")
 #| echo: false
 #| label: py-fig-ensemble-ltae-probs
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 5
 #| fig-height: 5
@@ -759,7 +768,7 @@ We use the same rationale for selecting the `smoothness` parameter for the Bayes
 #| echo: true
 #| label: fig-ensemble-ltae-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
@@ -769,7 +778,7 @@ We use the same rationale for selecting the `smoothness` parameter for the Bayes
 #| fig-align: center
 #| out-width: 100%
 ro_cube_20LMR_ltae_bayes <- sits_smooth(
-    ro_cube_20LMR_tcnn_probs,
+    ro_cube_20LMR_ltae_probs,
     output_dir = tempdir_r, 
     window_size = 11,
     smoothness = c(  
@@ -804,7 +813,7 @@ plot(ro_cube_20LMR_ltae_class,
 ```{python}
 #| eval: false
 ro_cube_20LMR_ltae_bayes = sits_smooth(
-    ro_cube_20LMR_tcnn_probs,
+    ro_cube_20LMR_ltae_probs,
     output_dir = tempdir_py, 
     window_size = 11,
     smoothness = dict(  
@@ -840,7 +849,7 @@ plot(ro_cube_20LMR_ltae_class,
 #| echo: false
 #| label: py-fig-ensemble-ltae-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
@@ -921,7 +930,7 @@ pred_class_areas
 ```
 :::
 
-The study area presents many challenges for land classification, given the presence of wetlands, riparian forests and seasonally-flooded areas. The results show the algorithms obtain quite different results, since each model has different sensitivities. The RF method is biased towards the most frequent classes, especially for `Clear_Cut_Bare_Soil` and `Forest`. The area estimated by RF for class `Clear_Cut_Burned_Area` is the smallest of the three models. Most pixels assigned by LTAE and TCNN as burned areas are assigned by RF as being areas of bare soil. The RF algorithm tends to be more conservative. The reason is that RF decision-making uses values from single attributes (values of a single band in a given time instance), while LTAE and TCNN consider the relations between instances of the time series. Since the RF model is sensitive to the response of images at the end of the period, it tends to focus on values that indicate the presence of forests and bare soils during the dry season, which peaks in August. The LTAE and TCNN models are more balanced to the overall separation of classes in the entire attribute space, and produce larger estimates of riparian and seasonally flooded forest than the other methods. In contrast, both LTAE and TCNN make more mistakes than RF in including flooded areas in the center-left part of the image on the left side of the river as `Clear_Cut_Vegetation` when the right label would be riparian or flooded forests.
+The study area presents many challenges for land classification, given the presence of wetlands, riparian forests and seasonally-flooded areas. The results show the algorithms obtain quite different results, since each model has different sensitivities. The RF method is biased towards the most frequent classes, especially for `Clear_Cut_Bare_Soil` and `Forest`. The area estimated by RF for class `Clear_Cut_Burned_Area` is about half of that estimated by LTAE. Most pixels assigned by LTAE as burned areas are assigned by RF as being areas of bare soil. The RF algorithm tends to be more conservative. The reason is that RF decision-making uses values from single attributes (values of a single band in a given time instance), while LTAE and TCNN consider the relations between instances of the time series. Since the RF model is sensitive to the response of images at the end of the period, it tends to focus on values that indicate the presence of forests and bare soils during the dry season, which peaks in August. The LTAE and TCNN models are more balanced to the overall separation of classes in the entire attribute space. Their main difference from RF is in the floodplain in the center-left part of the image, on the left bank of the Madeira River: many areas labeled by RF as `Forest` are labeled by LTAE and TCNN as `Seasonally_Flooded`. As a result, the deep learning models estimate a larger area of seasonally flooded forest (TempCNN about twice as much as RF) and a smaller area of `Forest`. The Random Forest results are reproducible, since the model is trained with a fixed seed. The deep learning models are also trained with a fixed seed; however, when they are trained on Apple Silicon GPUs (MPS), their results vary between runs. In our tests, the area of `Seasonally_Flooded` estimated by LTAE ranged from about 8,700 to 12,500 ha, and the areas of some classes, such as `Riparian_Forest`, changed by up to 50%. The general patterns described here held in all runs.
 
 ## Combining the different predictions
 
@@ -944,7 +953,7 @@ This function takes the following arguments:
 #| echo: true
 #| label: fig-ensemble-ave-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
@@ -1015,7 +1024,7 @@ plot(ro_cube_20LMR_average_class,
 #| echo: false
 #| label: py-fig-ensemble-ave-class
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 #| fig-width: 7
 #| fig-height: 5
@@ -1073,7 +1082,7 @@ pred_ave_rfor_tcnn_ltae
 ```
 :::
 
-As expected, the ensemble map combines information from the three models. Taking the RF model prediction as a base, there is a reduction in the areas of classes `Clear_Cut_Bare_Soil` and `Forest`, confirming the tendency of the RF model to overemphasize the most frequent classes. The LTAE and TempCNN models are more sensitive to class variations and capture time-varying classes such as `Riparian_Forest` and `Clear_Cut_Burned_Area` in more detail than the RF model. However, both TempCNN and LTAE tend to confuse the deforestation-related class `Clear_Cut_Vegetation` and the natural class `Riparian_Forest` more than the RF model. This effect is evident in the left bank of the Madeira River in the center-left region of the image. Also, both the LTAE and TempCNN maps are more grainy and have more spatial variability than the RF map.
+As expected, the ensemble map combines information from the three models. Taking the RF model prediction as a base, there is a reduction in the areas of classes `Clear_Cut_Bare_Soil` and `Forest`, confirming the tendency of the RF model to overemphasize the most frequent classes. The LTAE and TempCNN models are more sensitive to class variations and capture time-varying classes such as `Seasonally_Flooded` and `Clear_Cut_Burned_Area` in more detail than the RF model; the ensemble map follows them in these classes. However, the deep learning models label a large part of the floodplain on the left bank of the Madeira River, in the center-left region of the image, as `Seasonally_Flooded`, where RF finds `Forest`; experts should check which interpretation is correct. Also, the LTAE map is more grainy and has more spatial variability than the RF map.
 
 The average map provides a compromise between RF's strong emphasis on the most frequent classes and the tendency of deep learning methods to produce outliers based on temporal relationships. The average map is less grainy and more spatially consistent than the LTAE and TempCNN maps, while introducing variability which is not present in the RF map.
 

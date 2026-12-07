@@ -27,7 +27,7 @@ roi = ee.Geometry.Rectangle([-63.410,-9.783,-62.614,-9.331]);
 ```
 :::
 
-Next, we will load the satellite imagery. For this example, we used data from [Sentinel-2](https://sentinels.copernicus.eu/web/sentinel/copernicus/sentinel-2). In `sits`, several providers offer Sentinel-2 ARD images. In this example, we will use the `SENTINEL-2-L2A` collection provided by the Microsoft Planetary Computer (MPC) in `sits`; for `gee`, we use the native `S2_SR_HARMONIZED` collection. Both collection contain the same images.
+Next, we will load the satellite imagery. For this example, we used data from [Sentinel-2](https://sentinels.copernicus.eu/web/sentinel/copernicus/sentinel-2). In `sits`, several providers offer Sentinel-2 ARD images. In this example, we will use the `SENTINEL-2-L2A` collection provided by the Microsoft Planetary Computer (MPC) in `sits`; for `gee`, we use the native `S2_SR_HARMONIZED` collection. Both collections contain the same images.
 
 ::: {.panel-tabset}
 ## SITS
@@ -103,12 +103,12 @@ knitr::include_graphics("./images/sitsgee/mosaic-sits.png")
 
 ```{javascript}
 #| eval: false
-# Visualization in GEE
-# Define view region
-#
+// Visualization in GEE
+// Define view region
+//
 Map.centerObject(roi, 10);
 
-# Add mosaic Image
+// Add mosaic Image
 Map.addLayer(mosaic, {
       min: 0, 
       max: 3000
@@ -164,21 +164,21 @@ data = ee.ImageCollection("LANDSAT/LC08/C02/T1_L2")
   .filterDate("2019-05-01", "2019-07-01")
   .select(["SR_B4", "SR_B5", "QA_PIXEL"]);
 
-# factor and offset
+// factor and offset
 data = data.map(function(image) {
   opticalBands = image.select('SR_B.').multiply(0.0000275).add(-0.2);
   return image.addBands(opticalBands, null, true);
 });
 
 data = data.map(function(image) {
-  # Select the pixel_qa band
+  // Select the pixel_qa band
   qa = image.select('QA_PIXEL');
 
   // Create a mask to identify cloud and cloud shadow
   cloudMask = qa.bitwiseAnd(1 << 5).eq(0) # Clouds
            .and(qa.bitwiseAnd(1 << 3).eq(0)); # Cloud shadows
 
-  # Apply the cloud mask to the image
+  // Apply the cloud mask to the image
   return image.updateMask(cloudMask);
 });
 ```
@@ -253,9 +253,9 @@ knitr::include_graphics("./images/sitsgee/ndvi-sits.png")
 
 ```{javascript}
 #| eval: false
-# Define view region
+// Define view region
 Map.centerObject(roi_data, 10);
-# Add classification map (colors from sits)
+// Add NDVI image
 Map.addLayer(data_ndvi, {
       min: 0, 
       max: 1, 
@@ -334,7 +334,7 @@ data = ee.ImageCollection("MODIS/061/MOD13Q1")
   .filterDate("2013-09-01", "2014-09-01")
   .select(["NDVI"]);
 
-# Transform all images to bands
+// Transform all images to bands
 data = data.toBands();
 ```
 :::
@@ -367,6 +367,8 @@ With the time-series data extracted for each sample, we can now train the Random
 ## SITS
 ```{r}
 #| eval: false
+# Set seed for reproducibility
+set.seed(27072017)
 classifier <- sits_train(
     samples_ts, sits_rfor(num_trees = 100)
 )
@@ -407,9 +409,9 @@ class_map <- sits_label_classification(
 ## GEE
 ```{javascript}
 #| eval: false
-#  Get the probabilities maps
+//  Get the probabilities maps
 probs_map = data.classify(classifier.setOutputMode("MULTIPROBABILITY"));
-#  Get the classified map
+//  Get the classified map
 class_map = data.classify(classifier);
 ```
 :::
@@ -454,9 +456,9 @@ knitr::include_graphics("./images/sitsgee/classification-sits.png")
 
 ```{javascript}
 #| eval: false
-# Define view region
+// Define view region
 Map.centerObject(roi_data, 10);
-# Add classification map (colors from sits)
+// Add classification map (colors from sits)
 Map.addLayer(class_map, {
       min: 1,
       max: 4,

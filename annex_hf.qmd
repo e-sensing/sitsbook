@@ -55,9 +55,13 @@ This book uses Hugging Face extensively. Most chapters retrieve their training s
 | `e-sensing/samples_book` | Training samples used in this book (in Parquet)  |
 | `e-sensing/samples_cerrado` | Data used in "Embeddings" chapters |
 | `e-sensing/rondonia20LMR` | Regular Sentinel-2 data cube for tile 20LMR (2022), used in ["How to use SITS with real examples"](https://e-sensing.github.io/sitsbook/intro_examples.html) |
+| `e-sensing/book_Rondonia20LMR` | Part of regular Sentinel-2 data cube for tile 20LMR (2022), used in many chapters of the book  |
+| `e-sensing/book_Rondonia_2002_class` | Classified regular Sentinel-2 data cube for state of Rondonia, Brasil, used in the visualisation and validation chapters |
+| `e-sensing/book_Cerrado_2018_class` | Classified data cube of the Brazilian Cerrado biome used ["How to use SITS with real examples"](https://e-sensing.github.io/sitsbook/intro_examples.html) |
+| `e-sensing/book_Bahia_LeJEPA` | Embedding data cube for an area in Bahia, Brazil,  used in ["Creating vector data cubes from local files"](https://e-sensing.github.io/sitsbook/vec_creating.html) |
 | `e-sensing/cerrado_cube_reg_2018` | Regular Landsat-8 data cube for the Cerrado (2018) used in ["Building regional embeddings: a full example"](https://e-sensing.github.io/sitsbook/emb_example.html) |
 | `e-sensing/cerrado_emb_ssl_lejepa_tcnn_2018` | Embedding cube produced by a LeJEPA encoder (2018) used in ["Building regional embeddings: a full example"](https://e-sensing.github.io/sitsbook/emb_example.html) |
-| `e-sensing/encoders_cerrado` | Encoders trained with different representation learning methods (`.rds` files). Used in embeddings chapters |
+| `e-sensing/encoders_cerrado` | Encoders trained with different representation learning methods (`.rds` files). Used in that chapter on embeddings |
 
 : Hugging Face repositories used in this book {#tbl-hf-repos}
 
@@ -257,6 +261,8 @@ Models trained by `sits_train()` and encoders produced by `sits_pre_train()` are
 ```{r}
 #| eval: false
 # train a random forest model
+# Set seed for reproducibility
+set.seed(27072017)
 rfor_model <- sits_train(
     samples = samples_modis_ndvi,
     ml_method = sits_rfor()
@@ -268,6 +274,8 @@ saveRDS(rfor_model, file.path(tempdir_r_share, "rfor_model_modis.rds"))
 ```{python}
 #| eval: false
 # train a random forest model
+# Set seed for reproducibility
+r_set_seed(27072017)
 rfor_model = sits_train(
     samples = samples_modis_ndvi,
     ml_method = sits_rfor()
@@ -294,7 +302,7 @@ Function `sits_to_hf()` writes these files from a data cube. Its parameters are:
 
 : Parameters of `sits_to_hf()` {#tbl-hf-to-par}
 
-There is one important requirement: the images must be named in the way `sits` names them. Images produced by `sits` functions such as `sits_cube_copy()`, `sits_regularize()`, `sits_classify()`, `sits_smooth()` and `sits_label_classification()` already follow this convention. File names combine the satellite, sensor, tile, band and date, for example `TERRA_MODIS_012010_NDVI_2013-09-14.tif`. Also, only the bands present in the dataset should be described; if a cube has bands that will not be shared, use `sits_select()` before calling `sits_to_hf()`. For more information on how `sits` names files and on regularization, see the chapters ["Data cubes from local files"](https://e-sensing.github.io/sitsbook/dc_localcubes.html) and ["Building regular data cubes"](https://e-sensing.github.io/sitsbook/dc_regularize.html).
+There is one important requirement: the images must be named in the way `sits` names them. Images produced by `sits` functions such as `sits_cube_copy()`, `sits_regularize()`, `sits_classify()`, `sits_smooth()` and `sits_label_classification()` already follow this convention. File names combine the satellite, sensor, tile, band and date, for example `TERRA_MODIS_012010_NDVI_2013-09-14.jp2`. Also, only the bands present in the dataset should be described; if a cube has bands that will not be shared, use `sits_select()` before calling `sits_to_hf()`. For more information on how `sits` names files and on regularization, see the chapters ["Data cubes from local files"](https://e-sensing.github.io/sitsbook/dc_localcubes.html) and ["Building regular data cubes"](https://e-sensing.github.io/sitsbook/dc_regularize.html).
 
 In the example below, we use the MODIS cube for Sinop provided by the `sits` package. First, we call `sits_to_hf()` with only the cube. This returns the collection definition as an R list, which is useful to check the description before writing any file. Then, we call it again with `output_dir` and `repo` to write `sits/sits.yml` and `sits/cache.rds` in the local directory to be uploaded.
 

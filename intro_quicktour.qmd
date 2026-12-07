@@ -3,9 +3,6 @@ title: "A quick tour of SITS"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/a-quick-tour-of-sits" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
 
 ### Configurations to run this chapter{-}
 
@@ -52,7 +49,7 @@ In this chapter, we present a simple example of using sits for agricultural clas
 
 ## Training samples
 
-In this example, we take the data set for agriculture in the municipality of Luis Eduardo Magalhaes (henceforth LEM) as our starting point. This is a common situation in land classification. To be able to obtain time series information, `sits` requires that the training samples provide, for each sample, information on location, temporal range, and associated label. In this example, we use a data frame with five columns: `longitude`, `latitude`, `start_date`,  `end_date` and `label`. The training samples are available in the R `sitsdata` package.  Alternative ways of defining data samples include CSV files and shapefiles. Please refer to chapter "Working with time series".  
+In this example, we take the data set for agriculture in the municipality of Luis Eduardo Magalhaes (henceforth LEM) as our starting point. This is a common situation in land classification. To be able to obtain time series information, `sits` requires that the training samples provide, for each sample, information on location, temporal range, and associated label. In this example, we use a data frame with five columns: `longitude`, `latitude`, `start_date`,  `end_date` and `label`. The training samples are stored as a Parquet file in the `e-sensing/samples_book` dataset on Hugging Face and are retrieved with `sits_from_hf()`. Alternative ways of defining data samples include CSV files and shapefiles. Please refer to chapter "Working with time series".  
 
 ::: {.panel-tabset}
 ## R
@@ -101,7 +98,7 @@ There are two kinds of data cubes in `sits`: (a) non-regular data cubes generate
 
 The first steps in using `sits` are: (a) select an analysis-ready data image collection available from a cloud provider or stored locally using `sits_cube()`; (b) if the collection is not regular, use `sits_regularize()` to build a regular data cube.
 
-This example builds a data cube from local images already organized as a regular data cube available in the Brazil Data Cube ("BDC"). The data cube is composed of CBERS-4 and CBERS-4A images for the LEM data set, covering the training samples. The images are taken with the WFI (wide field imager) sensor with 64-meter resolution. All images have indices NDVI and EVI covering a one-year period from 2019-09-30 to 2020-09-29 (we use "year-month-day" for dates). There are 24 time instances, each covering a 16-day period. We first define the region of interest using the bounding box of the LEM data set, and then define a data cube in the BDC repository based on this region. This data cube will be composed of the CBERS images that intersect with the region of interest.
+This example builds a data cube from images already organized as a regular data cube in the Brazil Data Cube ("BDC") cloud service. The data cube is composed of CBERS-4 and CBERS-4A images for the LEM data set, covering the training samples. The images are taken with the WFI (wide field imager) sensor with 64-meter resolution. All images have indices NDVI and EVI covering a one-year period from 2019-09-30 to 2020-09-29 (we use "year-month-day" for dates). There are 24 time instances, each covering a 16-day period. We first define the region of interest using the bounding box of the LEM data set, and then define a data cube in the BDC repository based on this region. This data cube will be composed of the CBERS images that intersect with the region of interest.
 
 ::: {.panel-tabset}
 ## R
@@ -109,7 +106,7 @@ This example builds a data cube from local images already organized as a regular
 #| label: intro-cerrado-lem
 #| results: hide
 #| cache: true
-# Find the the bounding box of the data
+# Find the bounding box of the data
 lat_max <- max(df_samples_cerrado_lem[["latitude"]])
 lat_min <- min(df_samples_cerrado_lem[["latitude"]])
 lon_max <- max(df_samples_cerrado_lem[["longitude"]])
@@ -136,7 +133,7 @@ bdc_cube <- sits_cube(
 ```{python}
 #| output: false
 #| eval: false
-# Find the the bounding box of the data
+# Find the bounding box of the data
 lat_max = max(df_samples_cerrado_lem["latitude"])
 lat_min = min(df_samples_cerrado_lem["latitude"])
 lon_max = max(df_samples_cerrado_lem["longitude"])
@@ -162,7 +159,7 @@ bdc_cube = sits_cube(
 ```
 :::
 
-The next step is to copy the data cube to a local directory for further processing. When using a region of interest to select a part of an ARD collection, `sits` intersects the region with the tiles of that collection. Thus, when one wants to get a subset of a tile, it is better to copy this subset to the local computer. After downloading the data, we use `plot()` to view it. The `plot()` function, by default, selects the image with the least cloud cover. 
+The next step is to copy the data cube to a local directory for further processing. When using a region of interest to select a part of an ARD collection, `sits` intersects the region with the tiles of that collection. Thus, when one wants to get a subset of a tile, it is better to copy this subset to the local computer. After downloading the data, we use `plot()` to view it. When cloud cover information is available, `plot()` selects by default the image with the least cloud cover; otherwise, as in this case, it shows the first date of the cube. 
 
 ::: {.panel-tabset}
 ## R
@@ -173,7 +170,7 @@ The next step is to copy the data cube to a local directory for further processi
 #| cache: true
 #| fig-dpi: 300
 #| fig-cap: |
-#|   False color CBERS image for NDVI band in 2013-09-30.
+#|   False color CBERS image for NDVI band in 2019-09-30.
 #| fig-align: center
 #| out-width: 100%
 # Copy the region of interest to a local directory
@@ -209,7 +206,7 @@ plot(lem_cube, palette = "RdYlGn")
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|   False color CBERS image for NDVI band in 2013-09-30.
+#|   False color CBERS image for NDVI band in 2019-09-30.
 #| fig-align: center
 #| out-width: 100%
 
@@ -291,7 +288,7 @@ The timeline of `lem_cube` has 24 intervals with a temporal difference of 16 day
 
 ## The time series tibble
 
-To handle time series information, `sits` uses a `tibble`. Tibbles are extensions of the `data.frame` tabular data structures provided by the `tidyverse` set of packages. In this chapter, we will use a training set with 1,101 time series obtained from MODIS MOD13Q1 images. Each series has two indexes (NDVI and EVI). To obtain the time series, we need two inputs:
+To handle time series information, `sits` uses a `tibble`. Tibbles are extensions of the `data.frame` tabular data structures provided by the `tidyverse` set of packages. In this chapter, we will use a training set with the time series of the LEM samples obtained from the CBERS-4/4A WFI data cube. Each series has two indexes (NDVI and EVI). To obtain the time series, we need two inputs:
 
 - A CSV file, shapefile or a data.frame containing information on the location of the sample and date of validity. The following information is required: `longitude`, `latitude`, `start_date`, `end_date`, `class`. It can either be provided as columns of a data.frame or a CSV file, or as attributes of a shapefile. Please refer to Chapter "Working with time series" for more information.
 
@@ -329,18 +326,18 @@ The time series tibble contains data and metadata. The first six columns contain
 ```{r}
 #| label: intro-cerrado-lem-ts
 #| cache: true
-# Load the time series for the first MODIS sample for Mato Grosso
+# Show the time series of the first LEM sample
 samples_lem_time_series[1,]$time_series[[1]]
 ```
 ## Python
 ```{python}
 #| eval: false
-# Load the time series for the first MODIS sample for Mato Grosso
+# Show the time series of the first LEM sample
 samples_lem_time_series["time_series"][0]
 ```
 ```{r}
 #| echo: false
-# Load the time series for the first MODIS sample for Mato Grosso
+# Show the time series of the first LEM sample
 samples_lem_time_series[1,]$time_series[[1]]
 ```
 :::
@@ -368,7 +365,7 @@ summary(samples_lem_time_series)
 ```
 :::
 
-The sample dataset is highly imbalanced. To improve performance, we will produce a balanced set after obtaining the time series, as seen below. The `sits_reduce_imbalance()` function will reduce the maximum number of samples per class to 256 and increase the minimum number to 100. This procedure is recommended to improve the performance of the classification model. The parameter `n_samples_over` selects the minimum number of samples of the less frequent classes, and the parameter `n_samples_under` indicates the maximum number of samples for the more frequent ones. 
+The sample dataset is highly imbalanced: `Cropland_1_cycle` has 1,250 samples, while `Pasture` has only 123. To improve performance, we will produce a balanced set after obtaining the time series, as seen below. The `sits_reduce_imbalance()` function will reduce the number of samples of the more frequent classes to about 300 and increase the number of samples of the less frequent classes to 150. This procedure is recommended to improve the performance of the classification model. The parameter `n_samples_over` selects the minimum number of samples of the less frequent classes, and the parameter `n_samples_under` indicates the maximum number of samples for the more frequent ones. 
 
 ::: {.panel-tabset}
 ## R
@@ -395,7 +392,7 @@ samples_lem = sits_reduce_imbalance(
 ```
 :::
 
-The new distribution of samples per class can be obtained using the `summary()` command. It should show a more balanced data set.
+The new distribution of samples per class can be obtained using the `summary()` command. It shows a more balanced data set. Since undersampling is based on clustering, the number of samples of the larger classes is close to, but not exactly, the value of `n_samples_under`.
 
 ::: {.panel-tabset}
 ## R
@@ -447,7 +444,7 @@ plot(samples_cropland_2cycles_ndvi)
 #| eval: false
 # Select all samples with label "Cropland_2_cycles" and band "NDVI"
 samples_cropland_2cycles_ndvi = sits_select(
-        samples_crops_2cycles, 
+        samples_lem, 
         labels = "Cropland_2_cycles", 
         bands = "NDVI")
 
@@ -472,7 +469,7 @@ plot(samples_cropland_2cycles_ndvi)
 ```
 :::
 
-The figure above shows all the time series associated with the label `Cropland_2_cycles` and the band NDVI (in light blue), highlighting the median (shown in dark red) and the first and third quartiles (shown in brown). The two-crop-cycles pattern is clearly visible. The spikes at the end of the year are due to high cloud cover. 
+The figure above shows all the time series associated with the label `Cropland_2_cycles` and the band NDVI (in light blue), highlighting the median (shown in dark red) and the first and third quartiles (shown in brown). The two-crop-cycles pattern is clearly visible, with a first peak in January-March and a second one in May-June. The sharp drops in NDVI values in late 2019 are due to high cloud cover. 
 
 ## Training a machine learning model
 
@@ -494,8 +491,8 @@ To build the classification model, we use a Random Forest model called by `sits_
 #|   Most relevant variables of trained Random Forest model.
 #| fig-align: center
 #| out-width: 90%
-# Set a seed for controlling randomness
-set.seed(3022024)
+# Set a seed for reproducibility
+set.seed(27072017)
 # Train a random forest model
 rf_model <- sits_train(
     samples = samples_lem, 
@@ -508,7 +505,8 @@ plot(rf_model)
 ## Python 
 ```{python}
 #| eval: false
-r_set_seed(3022024)
+# set seed for reproducibility
+r_set_seed(27072017)
 
 # Train a Random Forest model
 rf_model = sits_train(
@@ -521,6 +519,7 @@ plot(rf_model)
 ```
 ```{r}
 #| label: py-fig-rf-intro
+#| echo: false
 #| results: hide
 #| warning: false
 #| cache: true
@@ -574,7 +573,7 @@ lem_probs <- sits_classify(
     output_dir = tempdir_r
 )
 
-# Plot the probability cube for class Forest
+# Plot the probability cube for class Cropland_2_cycles
 plot(lem_probs, labels = "Cropland_2_cycles", palette = "YlOrBr")
 ```
 ## Python
@@ -589,7 +588,7 @@ lem_probs = sits_classify(
     output_dir = tempdir_py
 )
 
-# Plot the probability cube for class Forest
+# Plot the probability cube for class Cropland_2_cycles
 plot(lem_probs, labels = "Cropland_2_cycles", palette = "YlOrBr")
 ```
 ```{r}
@@ -605,7 +604,7 @@ plot(lem_probs, labels = "Cropland_2_cycles", palette = "YlOrBr")
 #|   Probability map for class Cropland_2_cycles.
 #| fig-align: center
 #| out-width: 100%
-# Plot the probability cube for class Forest
+# Plot the probability cube for class Cropland_2_cycles
 plot(lem_probs, labels = "Cropland_2_cycles", palette = "YlOrBr")
 ```
 :::
@@ -613,7 +612,7 @@ After completing the classification, we plot the probability maps for the class 
 
 ## Spatial smoothing
 
-When working with big Earth observation data, there is much variability within each class. As a result, some pixels will be misclassified. These errors are more likely to occur in transition areas between classes. To address these problems, `sits_smooth()` takes a probability cube as input and uses the class probabilities of each pixel's neighborhood to reduce labeling uncertainty. Plotting the smoothed probability map for the class Forest shows that most outliers have been removed.
+When working with big Earth observation data, there is much variability within each class. As a result, some pixels will be misclassified. These errors are more likely to occur in transition areas between classes. To address these problems, `sits_smooth()` takes a probability cube as input and uses the class probabilities of each pixel's neighborhood to reduce labeling uncertainty. Plotting the smoothed probability map for the class `Cropland_2_cycles` shows that most outliers have been removed.
 
 :::{.panel-tabset}
 ## R
@@ -725,6 +724,6 @@ plot(lem_map)
 
 ## Summary
 
-This chapter provides an introduction to the main workflow of the `sits` package, starting from the definition of a data cube from an ARD image collection. Then, we show how to create a regular data cube and how to extract time series using ground truth data. Next, we present a simple way to define machine learning models and how to use them for classifying data cubes. All functions are simple and direct. Once you learn the basic workflow, it becomes easier to understand more detailed examples of `sits` in the next chapter.
+This chapter provides an introduction to the main workflow of the `sits` package, starting from the definition of a data cube from a regular image collection available in the Brazil Data Cube. Then, we show how to copy the data cube to a local directory and how to extract time series using ground truth data. Next, we present a simple way to define machine learning models and how to use them for classifying data cubes. All functions are simple and direct. Once you learn the basic workflow, it becomes easier to understand more detailed examples of `sits` in the next chapter.
 
 ## References{-}

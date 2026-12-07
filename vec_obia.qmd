@@ -3,10 +3,6 @@ title: "Object-based time series image analysis"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/object-based-time-series-image-analysis" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -135,7 +131,7 @@ The SNIC implementation in `sits` uses the `snic` R package. The parameters for 
 | `compactness` | numerical value between 0 and 1 that controls superpixels' density. Larger values cause clusters to be more compact. |
 | `padding` | distance (in pixels) from the image borders within which no seeds are placed. |
 
-To show an example of SNIC-based segmentation, we first build a data cube, using images available in the `sitsdata` package.
+To show an example of SNIC-based segmentation, we first build a data cube, using images available in Hugging Face.
 
 :::{.panel-tabset}
 ## R
@@ -173,7 +169,7 @@ plot(
 ```{python}
 #| eval: false
 # Read data cube from Hugging Face
-cube_20LMR <- sits_from_hf(
+cube_20LMR = sits_from_hf(
     repo = "e-sensing/book_Rondonia20LMR",
     type = "dataset",
     output_dir = tempdir_data
@@ -247,16 +243,17 @@ plot(segments_20LMR, red = "B11", green = "B8A", blue = "B02",
 ## Python
 ```{python}
 #| eval: false
-# segment a cube using SLIC
+# segment a cube using SNIC
 # Files are available in a local directory 
 segments_20LMR = sits_segment(
     cube = cube_20LMR,
-    output_dir = tempdir_py,
     seg_fn = sits_snic(
         grid_seeding = "rectangular",
         spacing = 20,
-        compactness = 0.5
-    )
+        compactness = 0.5,
+        padding = 10
+    ),
+    output_dir = tempdir_py
 )
 
 # Plot segments
@@ -294,7 +291,7 @@ sits_view(segments_20LMR, red = "B11", green = "B8A", blue = "B02",
 #| eval: false
 sits_view(cube_20LMR, red = "B11", green = "B8A", blue = "B02", 
           dates = "2022-07-16")
-sits_view(segments_20LMR, add = TRUE)
+sits_view(segments_20LMR, add = True)
 ```
 :::
 
@@ -307,7 +304,7 @@ sits_view(segments_20LMR, add = TRUE)
 knitr::include_graphics("./images/segmentation_view.png")
 ```
 
-After obtaining the segments, the next step is to classify them. This is done by first training a classification model. This case study uses the training dataset `samples_deforestation_rondonia`, available in package `sitsdata`. This dataset consists of 6007 samples collected from Sentinel-2 images covering the state of Rondonia. There are nine classes: `Clear_Cut_Bare_Soil`, `Clear_Cut_Burned_Area`, `Mountainside_Forest`, `Forest`, `Riparian_Forest`, `Clear_Cut_Vegetation`, `Water`, `Wetland`, and `Seasonally_Flooded`. Each time series contains values from Sentinel-2A/2B bands B02, B03, B04, B05, B06, B07, B8A, B08, B11 and B12, from 2022-01-05 to 2022-12-23 in 16-day intervals. The samples are intended to detect deforestation events and have been used in earlier examples of the book. For the training, we select the same bands as those of the data cube.
+After obtaining the segments, the next step is to classify them. This is done by first training a classification model. This case study uses the training dataset `samples_deforestation_rondonia`, available in Hugging Face. This dataset consists of 6007 samples collected from Sentinel-2 images covering the state of Rondonia. There are nine classes: `Clear_Cut_Bare_Soil`, `Clear_Cut_Burned_Area`, `Mountainside_Forest`, `Forest`, `Riparian_Forest`, `Clear_Cut_Vegetation`, `Water`, `Wetland`, and `Seasonally_Flooded`. Each time series contains values from Sentinel-2A/2B bands B02, B03, B04, B05, B06, B07, B8A, B08, B11 and B12, from 2022-01-05 to 2022-12-23 in 16-day intervals. The samples are intended to detect deforestation events and have been used in earlier examples of the book. For the training, we select bands B02, B8A, and B11, which are also available in the data cube. 
 
 To begin with, we retrieve the training data from Hugging Face.
 
@@ -317,7 +314,7 @@ To begin with, we retrieve the training data from Hugging Face.
 #| echo: true
 #| label: get-data-hf
 #| cache: true
-#| result: false
+#| results: false
 #| warning: false
 # get the samples for deforestation in Rondonia from Hugging Face
 samples_deforestation_rondonia <- sits_from_hf(
@@ -350,6 +347,8 @@ samples_deforestation_rondonia = sits_from_hf(
 samples_deforestation <- sits_select(samples_deforestation_rondonia,
                                      bands = c("B02", "B8A", "B11"))
 
+# Set seed for reproducibility
+set.seed(27072017)
 # Train TempCNN
 tcnn_model <- sits_train(samples_deforestation, sits_tempcnn())
 ```
@@ -360,6 +359,8 @@ tcnn_model <- sits_train(samples_deforestation, sits_tempcnn())
 samples_deforestation = sits_select(samples_deforestation_rondonia,
                                      bands = ("B02", "B8A", "B11"))
 
+# Set seed for reproducibility
+r_set_seed(27072017)
 # Train TempCNN
 tcnn_model = sits_train(samples_deforestation, sits_tempcnn())
 ```
@@ -370,9 +371,9 @@ The segment classification procedure applies the model to every pixel inside eac
 |:----------|:--------|
 | `data` | either a data cube or a set of time series. |
 | `ml_model` | a trained model that uses one of the machine learning methods provided. |
-| `impute_fn` | an imputation function used to interpolate NA values (default = `impute_linear`). |
+| `impute_fn` | an imputation function used to interpolate NA values (default = `impute_linear()`). |
 | `multicores` | number of CPU cores that will be used for processing (default = 2). |
-| `memsize` | RAM memory available for classification expressed in GB (default = 4). |
+| `memsize` | RAM memory available for classification expressed in GB (default = 8). |
 | `gpu_memory` | GPU memory available for classification, expressed in GB, if a GPU is available and a torch-based model is used (default = 4). |
 | `batch_size` | size of batches used for processing (default = 1000 x `gpu_memory`). |
 | `roi` | Region of interest where pixels will be classified: either an sf object, a shapefile, or a numeric vector in WGS 84 with named XY values ("xmin", "xmax", "ymin", "ymax") or named lat/long values ("lon_min", "lat_min", "lon_max", "lat_max"). |
@@ -383,7 +384,7 @@ The segment classification procedure applies the model to every pixel inside eac
 | `version` | For version control. |
 | `progress` | Progress bar to track processing steps. |
 
-:: Parameters for `sits_classify` in case of vector cubes.
+: Parameters for `sits_classify` in case of vector cubes.
 
 In what follows, we compute the probabilities for the classes and visualize them. Note that the probabilities are computed on a pixel-by-pixel basis. The segments are used only in the subsequent function (`sits_smooth()` and `sits_label_classification()`). 
 
@@ -456,7 +457,6 @@ Then we can compute the smoothed probability cube. In the case of vector cubes, 
 | `cube` | Probability data cube to be smoothed; |
 | `neigh_fraction` | Fraction of neighbors with high probabilities used in Bayesian inference (default = 0.5). |
 | `smoothness` | Estimated variance of logit of conditional class probabilities (default = 20). |
-| `exclusion_mask` | Areas to be excluded from the classification process, defined by either an `sf` object or by a shapefile. |
 | `multicores` | number of CPU cores that will be used for processing (default = 2). |
 | `memsize` | RAM memory available for classification expressed in GB (default = 4). |
 | `output_dir` | Directory where results will be stored. |
@@ -566,6 +566,8 @@ plot(segments_20LMR_class, legend_position = "inside")
 plot(segments_20LMR_class, legend_position = "inside")
 ```
 :::
+
+The resulting map assigns a single class to each of the segments. Forest areas and the deforested areas in the center-right of the image (`Clear_Cut_Bare_Soil` and, in smaller patches, `Clear_Cut_Vegetation` and `Clear_Cut_Burned_Area`) are well delineated by the segment boundaries. The floodplain of the Madeira River, on the left side of the image, is mostly labeled as `Seasonally_Flooded`, with `Wetland` and `Riparian_Forest` segments close to the river.
 
 ## Summary
 

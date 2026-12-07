@@ -3,9 +3,6 @@ title: "Machine learning algorithms for image time series"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/machine-learning-algorithms-for-image-time-series" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
 
 ### Configurations to run this chapter{-}
 
@@ -40,9 +37,9 @@ tempdir_py.mkdir(parents=True, exist_ok=True)
 
 ## Data used in this chapter
 
-The following examples show how to train machine learning methods and apply them to classify a single time series. We use the set `samples_matogrosso_mod13q1`, containing time series samples from the Brazilian Mato Grosso state obtained from the MODIS MOD13Q1 product. It has 1,837 samples and seven classes (`Cerrado`, `Forest`, `Pasture`, `Soy_Corn`, `Soy_Cotton`, `Soy_Fallow`, `Soy_Millet`). Each time series covers 12 months (23 data points) with six bands (NDVI, EVI, BLUE, RED, NIR, MIR). The samples are arranged along an agricultural year, starting in September and ending in August. They have been collected in different years to capture responses of the same land use and land cover classes under different climatological conditions. The dataset was used in the paper "Big Earth observation time series analysis for monitoring Brazilian agriculture" [@Picoli2018], and is available in the R package `sitsdata`. To illustrate the outcome of each algorithm, we show an example of a multi-temporal classification of a pixel in the Mato Grosso region, from the period 2000 to 2015.
+The following examples show how to train machine learning methods and apply them to classify a single time series. We use the set `samples_matogrosso_mod13q1`, containing time series samples from the Brazilian Mato Grosso state obtained from the MODIS MOD13Q1 product. It has 1,837 samples and seven classes (`Cerrado`, `Forest`, `Pasture`, `Soy_Corn`, `Soy_Cotton`, `Soy_Fallow`, `Soy_Millet`). Each time series covers 12 months (23 data points) with four bands (NDVI, EVI, NIR, MIR). The samples are arranged along an agricultural year, starting in September and ending in August. They have been collected in different years to capture responses of the same land use and land cover classes under different climatological conditions. The dataset was used in the paper "Big Earth observation time series analysis for monitoring Brazilian agriculture" [@Picoli2018], and is available in Hugging Face. To illustrate the outcome of each algorithm, we show an example of a multi-temporal classification of a pixel in the Mato Grosso region, for the period from 2000 to 2017.
 
-The training data to be used in the examples is available on Hugging Face and show be 
+The training data to be used in the examples is available on Hugging Face and should be 
 retrieved before running the ML/DL algorithms, as shown below.
 
 :::{.panel-tabset}
@@ -113,7 +110,7 @@ Random Forest is a machine learning algorithm that uses an ensemble learning met
 knitr::include_graphics("./images/random_forest.png") 
 ```
 
-`sits` provides `sits_rfor()`, which uses the R `randomForest` package [@Wright2017]; its main parameter is `num_trees`, which is the number of trees to grow with a default value of 100. The model can be visualized using `plot()`.
+`sits` provides `sits_rfor()`, which uses the R `randomForest` package, an implementation of Breiman's algorithm [@Breiman2001]; its main parameter is `num_trees`, which is the number of trees to grow with a default value of 100. The model can be visualized using `plot()`.
 
 :::{.panel-tabset}
 ## R
@@ -128,7 +125,7 @@ knitr::include_graphics("./images/random_forest.png")
 #|   Most important variables in Random Forest model.
 #| fig-align: center
 #| out-width: 100%
-set.seed(290356)
+set.seed(27072017)
 
 # Train the Mato Grosso samples with Random Forest algorithm
 rfor_model <- sits_train(
@@ -141,7 +138,7 @@ plot(rfor_model)
 ## Python
 ```{python}
 #| eval: false
-r_set_seed(290356)
+r_set_seed(27072017)
 
 # Train the Mato Grosso samples with Random Forest algorithm
 rfor_model = sits_train(
@@ -167,7 +164,7 @@ plot(rfor_model)
 plot(rfor_model)
 ```
 :::
-The model plot shows the most important explanatory variables, which are the NDVI index on dates 21 (2007-07-28) and 22 (2007-08-13) and the NIR (near infrared) band and EVI index on date 17 (2007-05-25). The NDVI value at the end of July and beginning of August differentiates natural classes such as Forest and agricultural classes. NDVI values for Forest will have high values even in late July/early August during the dry season. By contrast, the crops will have been harvested by late July, leading to low NDVI values associated with bare soil. The NIR and EVI values at the end of May capture the growth of the second crop for double cropping classes. In general, the Random Forest algorithm will do a good job of separating natural land covers from temporary agriculture crops.
+The model plot shows the most important explanatory variables, which are the NIR (near infrared) band on date 17 (2007-05-25), the NDVI index on dates 22 (2007-08-13) and 21 (2007-07-28), and the MIR (middle infrared) band on date 23 (2007-08-29). The NDVI value at the end of July and beginning of August differentiates natural classes such as Forest and agricultural classes. NDVI values for Forest will have high values even in late July/early August during the dry season. By contrast, the crops will have been harvested by late July, leading to low NDVI values associated with bare soil. The NIR values at the end of May capture the growth of the second crop for double cropping classes. In general, the Random Forest algorithm will do a good job of separating natural land covers from temporary agriculture crops.
 
 
 
@@ -181,7 +178,7 @@ The model plot shows the most important explanatory variables, which are the NDV
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|   Most important variables in Random Forest model.
+#|   Classification of time series using Random Forest.
 #| fig-align: center
 #| out-width: 100%
 # Classify using Random Forest model and plot the result
@@ -211,14 +208,14 @@ plot(point_class, bands = ("NDVI", "EVI"))
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|   Most important variables in Random Forest model.
+#|   Classification of time series using Random Forest.
 #| fig-align: center
 #| out-width: 100%
 plot(point_class, bands = c("NDVI", "EVI"))
 ```
 :::
 
-The result shows that the area started as a forest in 2000, was deforested from 2004 to 2005, used as pasture from 2006 to 2007, and for double-cropping agriculture from 2009 onwards. This behavior is consistent with expert evaluation of land change process in this region of Amazonia.
+The result shows that the area was classified as `Forest` from 2000 to 2003, as `Pasture` from 2003 to 2009, and as double-cropping agriculture (`Soy_Corn`) from 2009 onwards. Since the training data has no class associated with deforestation, the year when the forest was cut (2003–2004) is labeled as `Pasture`. This behavior is consistent with expert evaluation of land change process in this region of Amazonia.
 
 Random Forest is robust to outliers and can deal with irrelevant inputs [@Hastie2009]. The method tends to overemphasize some variables because its performance tends to stabilize after part of the trees is grown [@Hastie2009]. In cases where abrupt change occurs, such as deforestation mapping, Random Forest (if properly trained) will emphasize the temporal instances and bands that capture such quick change. Before using Random Forest, it is recommended that users balance their training samples as explained in ["Reducing imbalances in training samples"](https://e-sensing.github.io/sitsbook/ts_balance.html).
 
@@ -260,7 +257,7 @@ The example below shows how to apply SVM to classify time series using default v
 #|   Classification of time series using SVM.
 #| fig-align: center
 #| out-width: 100%
-set.seed(290356)
+set.seed(27072017)
 # Train an SVM model
 svm_model <- sits_train(
     samples = samples_matogrosso_mod13q1, 
@@ -277,7 +274,7 @@ plot(point_class, bands = c("NDVI", "EVI"))
 ## Python
 ```{python}
 #| eval: false
-r_set_seed(290356)
+r_set_seed(27072017)
 
 # Train an SVM model
 svm_model = sits_train(
@@ -338,7 +335,7 @@ In `sits`, the XGBoost method is implemented by the `sits_xgboost()` function, b
 | `nrounds` | maximum number of boosting iterations. Its default is 100, which has proven to be enough in most cases. |
 | `verbose` | boolean to provide information on the convergence of the algorithm (default is `FALSE`). |
 
-In general, the results using the extreme gradient boosting algorithm are similar to the Random Forest method.
+In general, the results using the extreme gradient boosting algorithm are similar to the Random Forest method. In the example below, the main difference is in the year of deforestation (2003–2004), which XGBoost labels as `Soy_Corn`.
 
 :::{.panel-tabset}
 ## R
@@ -353,13 +350,13 @@ In general, the results using the extreme gradient boosting algorithm are simila
 #|   Classification of time series using XGBoost.
 #| fig-align: center
 #| out-width: 100%
-set.seed(290356)
+set.seed(27072017)
 # Train using  XGBoost
 xgb_model <- sits_train(
     samples = samples_matogrosso_mod13q1, 
     ml_method = sits_xgboost(verbose = FALSE))
 
-# Classify using SVM model and plot the result
+# Classify using XGBoost model and plot the result
 point_class_xgb <- sits_classify(
     data = point_mt_mod13q1, 
     ml_model = xgb_model)
@@ -370,14 +367,14 @@ plot(point_class_xgb, bands = c("NDVI", "EVI"))
 ## Python
 ```{python}
 #| eval: false
-r_set_seed(290356)
+r_set_seed(27072017)
 
 # Train using  XGBoost
 xgb_model = sits_train(
     samples = samples_matogrosso_mod13q1, 
     ml_method = sits_xgboost(verbose = False))
 
-# Classify using SVM model and plot the result
+# Classify using XGBoost model and plot the result
 point_class_xgb = sits_classify(
     data = point_mt_mod13q1, 
     ml_model = xgb_model)
@@ -405,16 +402,16 @@ plot(point_class_xgb, bands = c("NDVI", "EVI"))
 
 All deep learning methods in `sits` are built on the `torch` R package, which uses the Facebook `torch` C++ library as its back-end; the Python API (`pysits`) exposes the same models, so the code is equivalent in both languages. Whatever the architecture, every model is trained with `sits_train()` and applied with `sits_classify()`. Users can therefore switch between `sits_mlp()`, `sits_tempcnn()`, `sits_resnet()`, `sits_lstm_fcn()`, and `sits_lighttae()` without changing the surrounding workflow. The models run on CPUs using the same parallel-processing machinery as the traditional classifiers, and they automatically use a CUDA-compatible NVIDIA GPU (or an Apple MPS device) when one is available; at classification time, the `gpu_memory` and `batch_size` parameters control how the data is fed to the GPU. As with all `sits` methods, sensible default values are provided, and setting a random seed before training makes the results reproducible.
 
-The deep learning models also share a common set of training hyperparameters, which is why their function signatures are so similar. Learning is driven by an optimizer (`optimizer`) which indicates  the gradient descent algorithm to be used. These methods aim to maximize an objective function by updating the parameters in the opposite direction of the gradient of the objective function [@Ruder2016]. The Adamw optimizer provides a good baseline and reliable performance for general deep learning applications [@Kingma2017]. Its behavior is controlled through `opt_hparams` — the learning rate `lr`, the numerical-stability term `eps`, and the L2 regularization strength `weight_decay`. Training runs for a number of `epochs` over mini-batches of size `batch_size` and combines several mechanisms to reduce overfitting and improve convergence: the "relu" activation function, dropout, a learning-rate schedule set by `lr_decay_epochs` and `lr_decay_rate`, and early stopping governed by `patience` and `min_delta`. The fraction of samples set aside by `validation_split` (we recommend at least 20%) is used to monitor accuracy during training. Since there is no universally best configuration for satellite image time series, we suggest starting from the default values and tuning these parameters when needed, as discussed in the chapter on model tuning.
+The deep learning models also share a common set of training hyperparameters, which is why their function signatures are so similar. Learning is driven by an optimizer (`optimizer`) which indicates  the gradient descent algorithm to be used. These methods aim to minimize an objective (loss) function by updating the parameters in the opposite direction of its gradient [@Ruder2016]. The Adamw optimizer provides a good baseline and reliable performance for general deep learning applications [@Kingma2017]. Its behavior is controlled through `opt_hparams` — the learning rate `lr`, the numerical-stability term `eps`, and the L2 regularization strength `weight_decay`. Training runs for a number of `epochs` over mini-batches of size `batch_size` and combines several mechanisms to reduce overfitting and improve convergence: the "relu" activation function, dropout, a learning-rate schedule set by `lr_decay_epochs` and `lr_decay_rate`, and early stopping governed by `patience` and `min_delta`. The fraction of samples set aside by `validation_split` (we recommend at least 20%) is used to monitor accuracy during training. Since there is no universally best configuration for satellite image time series, we suggest starting from the default values and tuning these parameters when needed, as discussed in the chapter on model tuning.
 
 | Parameter | Meaning |
 |:----------|:--------|
 | `epochs` | maximum number of iterations to train the model |
-| `batch_size` | number of samples per epoch |
+| `batch_size` | number of samples in each mini-batch used to update the model weights |
 | `optimizer` | selects the optimizer function to be used, which by default is `optim_adamw`, which is considered as a stable and reliable optimization function |
 | `opt_hparams` | List of hyperparameters for the optimizer, where `lr` is the learning rate of the optimizer, `eps` is a term added to improve numerical stability, and `weight_decay` defines the strength of the L2 regularization method; it defines the penalty imposed to large weights in a neural network, to try to force weights to shrink toward zero during training |
-| `lr_decay_epochs` | decay rate of learning rate to improve convergence |
-| `lr_decay_rate` | reduction factor of the learning rate after each epoch |
+| `lr_decay_epochs` | number of epochs after which the learning rate is reduced |
+| `lr_decay_rate` | factor by which the learning rate is multiplied at each reduction |
 | `patience` | number of epochs without improvement after which the training stops |
 | `min_delta` | minimum improvement in loss function to reset the patience counter |
 | `validation_split` | size of the test set relative to the full dataset. We recommend setting aside at least 20% of the samples for validation |
@@ -443,7 +440,7 @@ The choice of the number of layers depends on the inherent separability of the d
 
 MLP models also need to include the activation function. The activation function of a node defines the output of that node given an input or set of inputs. Following standard practices [@Goodfellow2016], we use the `relu` activation function. Another relevant parameter is the list of dropout rates (`dropout_rates`). Dropout is a technique for randomly dropping units from the neural network during training [@Srivastava2014]. By randomly discarding some neurons, dropout reduces overfitting. Since a cascade of neural nets aims to improve learning as more data is acquired, discarding some neurons may seem like a waste of resources. In practice, dropout prevents an early convergence to a local minimum [@Goodfellow2016]. We suggest users experiment with different dropout rates, starting from small values (10-30%) and increasing as required.
 
-The following example shows how to use `sits_mlp()`. The default specific parameters have been chosen based on a modified version of @Wang2017, which proposes using multilayer perceptron as a baseline for time series classification. These parameters are: (a) Three layers with 512 neurons each, specified by the parameter `layers`; (b) dropout rates of 40%, 30%, and 20% for the layers. 
+The following example shows how to use `sits_mlp()`. The default specific parameters have been chosen based on a modified version of @Wang2017, which proposes using multilayer perceptron as a baseline for time series classification. These parameters are: (a) three layers with 512 neurons each, specified by the parameter `layers`; (b) dropout rates of 20%, 30%, and 40% for the layers, specified by `dropout_rates`. In the example below, we change some of these values to show how to set parameters: we use dropout rates of 40%, 30%, and 20%, 80 epochs, and a batch size of 64 (the defaults are 150 epochs and a batch size of 128).
 To simplify the output, the `verbose` option has been turned off. After the model has been generated, we plot its training history.
 
 | Parameter | Meaning |
@@ -469,7 +466,7 @@ To simplify the output, the `verbose` option has been turned off. After the mode
 #| fig-align: center
 #| out-width: 100%
 # Set a seed for reproducibility
-set.seed(290356)
+set.seed(27072017)
 
 # Train using an MLP model
 # This is an example of how to set parameters
@@ -494,7 +491,7 @@ plot(mlp_model)
 ```{python}
 #| eval: false
 # Set a seed for reproducibility
-r_set_seed(290356)
+r_set_seed(27072017)
 
 # Train using an MLP model
 # This is an example of how to set parameters
@@ -529,7 +526,7 @@ plot(mlp_model)
 plot(mlp_model)
 ```
 :::
-Then, we classify a 16-year time series using the multilayer perceptron model.
+Then, we classify a 17-year time series using the multilayer perceptron model.
 
 :::{.panel-tabset}
 ## R
@@ -573,7 +570,7 @@ plot(point_class, bands = c("NDVI", "EVI"))
 ```
 :::
 
-In theory, an MLP can capture more subtle changes than Random Forest and XGBoost. In this specific case, the result is similar to theirs. Although the model mixes the `Soy_Corn` and `Soy_Millet` classes, the distinction between their temporal signatures is quite subtle. Also it suggests the need to improve the number of samples. A second issue concerns the error in year 2004, where a deforestation event has been misclassified as `Soy_Cotton`. This error derives from the lack of an explicit `Deforestation` class in the labels used for training. The plot shows that the time series on year 2004 starts from a high NDVI value, corresponding to class `Forest`, which has a significant decrease during the year due to tree removal. In this example, the MLP model shows an increase in sensitivity compared to previous models. We recommend comparing different configurations since the MLP model is sensitive to changes in its parameters.
+In theory, an MLP can capture more subtle changes than Random Forest and XGBoost. In this specific case, the overall sequence (Forest, Pasture, and then double cropping) is similar to that of Random Forest. The labels of individual years are less stable: depending on the run, the year of deforestation (2003–2004) is labeled as `Pasture` or `Soy_Cotton`, and some agricultural years are labeled as `Soy_Millet` instead of `Soy_Corn`. The distinction between the temporal signatures of these classes is quite subtle, which suggests the need for more samples. The confusion in the deforestation year is a consequence of the lack of an explicit `Deforestation` class in the labels used for training. The plot shows that the time series in 2003–2004 starts from a high NDVI value, corresponding to class `Forest`, which has a significant decrease during the year due to tree removal. We recommend comparing different configurations since the MLP model is sensitive to changes in its parameters. 
 
 ## Temporal Convolutional Neural Network (TempCNN)
 
@@ -619,9 +616,8 @@ The function `sits_tempcnn()` implements the model, with the following specific 
 #|   Training evolution of TempCNN model.
 #| fig-align: center
 #| out-width: 100%
-# Set seed for 
-set.seed(290356)
-library(torch)
+# Set seed for reproducibility
+set.seed(27072017)
 
 # Train using tempCNN
 tempcnn_model <- sits_train(
@@ -648,8 +644,7 @@ plot(tempcnn_model)
 ## Python
 ```{python}
 #| eval: false
-r_set_seed(290356)
-
+r_set_seed(27072017)
 # Train using tempCNN
 tempcnn_model = sits_train(
     samples_matogrosso_mod13q1, 
@@ -689,7 +684,7 @@ plot(tempcnn_model)
 ```
 :::
 
-Using the TempCNN model, we classify a 16-year time series.
+Using the TempCNN model, we classify a 17-year time series.
 
 :::{.panel-tabset}
 ## R
@@ -732,7 +727,7 @@ plot(point_class, bands = c("NDVI", "EVI"))
 ```
 :::
 
-The TempCNN model indicates the `Soy_Cotton` class as the most likely one in 2004. While this result is possibly wrong, it shows that the time series for 2004 is different from those of Forest and Pasture classes. One possible explanation is that there was forest degradation in 2004, leading to a signature that is a mix of forest and bare soil. In this case, including forest degradation samples could improve the training data. In our experience, TempCNN models are a reliable way of classifying image time series [@Simoes2021]. Recent work which compares different models also provides evidence that TempCNN models have satisfactory behavior, especially in the case of crop classes [@Russwurm2020].
+The TempCNN model indicates the `Soy_Cotton` class as the most likely one in 2003–2004, and labels the 2012–2013 agricultural year as `Soy_Fallow`. While this result is possibly wrong, it shows that the time series for 2004 is different from those of Forest and Pasture classes. One possible explanation is that there was forest degradation in 2004, leading to a signature that is a mix of forest and bare soil. In this case, including forest degradation samples could improve the training data. In our experience, TempCNN models are a reliable way of classifying image time series [@Simoes2021]. Recent work which compares different models also provides evidence that TempCNN models have satisfactory behavior, especially in the case of crop classes [@Russwurm2020].
 
 ## Residual 1D CNN networks (ResNet)
 
@@ -778,7 +773,7 @@ The default values for the parameters are shown in the example below.
 # load the torch library
 library(torch)
 # Set seed for reproducibility
-set.seed(290356)
+set.seed(27072017)
 
 # Train using ResNet
 resnet_model <- sits_train(
@@ -806,7 +801,7 @@ plot(resnet_model)
 ```{python}
 #| eval: false
 # Set seed for reproducibility
-r_set_seed(290356)
+r_set_seed(27072017)
 
 # Train using ResNet
 resnet_model = sits_train(
@@ -845,7 +840,7 @@ plot(resnet_model)
 ```
 :::
 
-Using the ResNet model, we classify a 16-year time series.
+Using the ResNet model, we classify a 17-year time series.
 
 :::{.panel-tabset}
 ## R
@@ -891,7 +886,7 @@ plot(point_class, bands = c("NDVI", "EVI"))
 :::
 
 
-In this case, the result of the ResNet model is quite similar to that of the TempCNN model. In the same way as TempCNN, the ResNet algorithm tends to be better at detecting agricultural or natural forest classes. When it comes to situation where transitions happen during the classification period, as in the case of the transition from forest to pasture in 2004, Random Forest models tend to be more efficient than TempCNN or ResNet.
+In this case, the ResNet model labels the deforestation year (2003–2004) as `Soy_Corn`, like XGBoost, and starts the double cropping period one year earlier than the other models (2008–2009). In the same way as TempCNN, the ResNet algorithm tends to be better at detecting agricultural or natural forest classes. When it comes to situations where transitions happen during the classification period, as in the case of the transition from forest to pasture in 2004, Random Forest models tend to be more efficient than TempCNN or ResNet.
 
 ## Long Short-Term Memory Fully Convolutional Network (LSTM-FCN)
 
@@ -903,7 +898,7 @@ merged before a final classification layer produces per-class probabilities [@Ka
 
 The architecture combines two parallel blocks. An FCN block applies multiple temporal convolutional layers with batch normalization and ReLU activation to extract local features without needing pooling layers. An LSTM Block processes the input sequence through an LSTM cell to capture long-range temporal dependencies. The outputs from the convolutional blocks and the LSTM block are concatenated before passing to a final softmax classification layer.
 
-In simple term, `sits_lstm_fcn()` hands this time series to two experts at the same time:
+In simple terms, `sits_lstm_fcn()` hands this time series to two experts at the same time:
 
 - The LSTM expert reads the series like a story, from beginning to end,
   remembering what happened earlier to make sense of what comes later. It is good
@@ -947,7 +942,7 @@ The function `sits_lstm_fcn()` implements the model, with the following paramete
 | `lstm_width` | number of neurons in the LSTM hidden layer. |
 | `lstm_dropout` | dropout rate of the LSTM layer. |
 
-: Specific paramters for LSTM-FCN method.
+: Specific parameters for LSTM-FCN method.
 
 :::{.panel-tabset}
 ## R
@@ -963,7 +958,7 @@ The function `sits_lstm_fcn()` implements the model, with the following paramete
 #| fig-align: center
 #| out-width: 100%
 # Set seed for reproducibility
-set.seed(290356)
+set.seed(27072017)
 library(torch)
 
 # Train using LSTM-FCN
@@ -994,7 +989,8 @@ plot(lstm_fcn_model)
 ## Python
 ```{python}
 #| eval: false
-r_set_seed(290356)
+# Set seed for reproducibility
+r_set_seed(27072017)
 
 # Train using LSTM-FCN
 lstm_fcn_model = sits_train(
@@ -1037,7 +1033,7 @@ plot(lstm_fcn_model)
 ```
 :::
 
-Using the LSTM-FCN model, we classify a 16-year time series.
+Using the LSTM-FCN model, we classify a 17-year time series.
 
 :::{.panel-tabset}
 ## R
@@ -1052,14 +1048,14 @@ Using the LSTM-FCN model, we classify a 16-year time series.
 #|   Classification of time series using LSTM-FCN model.
 #| fig-align: center
 #| out-width: 100%
-# Classify using TempCNN model and plot the result
+# Classify using LSTM-FCN model and plot the result
 point_class <- sits_classify(point_mt_mod13q1, lstm_fcn_model)
 plot(point_class, bands = c("NDVI", "EVI"))
 ```
 ## Python
 ```{python}
 #| eval: false
-# Classify using TempCNN model and plot the result
+# Classify using LSTM-FCN model and plot the result
 point_class = sits_classify(point_mt_mod13q1, lstm_fcn_model)
 plot(point_class, bands = ("NDVI", "EVI"))
 ```
@@ -1089,7 +1085,8 @@ The motivation is that inputs are not equally informative. To translate the sent
 Garnot et al. [@Garnot2020a] and Rußwurm and Körner [@Russwurm2020] extend attention to satellite image time series. Self-attention learns which temporal observations best discriminate land classes: for crops, the onset, peak, and end of the growing season; for deforestation, the dates of forest clearing.
 
 Garnot and co-authors also proposed the Lightweight Temporal Self-Attention Encoder (LTAE) [@Garnot2020], which the authors claim can achieve high classification accuracy with fewer parameters compared to other neural network models. It is a good choice for applications where computational resources are limited.
-Start from ordinary self-attention. Given a satellite image time series — one feature vector per acquisition date — classic self-attention has every date query every other date, producing one output vector per date, which you then have to pool into a single vector before classifying. That is a lot of computation for a summary you throw most of it away. LTAE's insight is that for classification you only ever need one summary vector for the whole sequence. So it removes the part that computes queries from the data.
+
+To understand LTAE, start from ordinary self-attention. Given a satellite image time series — one feature vector per acquisition date — classic self-attention has every date query every other date, producing one output vector per date, which you then have to pool into a single vector before classifying. That is a lot of computation, most of which is thrown away when the outputs are pooled into a summary. LTAE's insight is that for classification you only ever need one summary vector for the whole sequence. So it removes the part that computes queries from the data.
 
 ```{r}
 #| label: fig-ml-ltae-arch
@@ -1138,8 +1135,8 @@ The `sits_lighttae()` function implements this algorithm. The most important par
 #|   Training evolution of LightTAE model.
 #| fig-align: center
 #| out-width: 100%
-# Set seed 
-set.seed(290356)
+# Set seed for reproducibility
+set.seed(27072017)
 
 # Train a machine learning model using LightTAE
 ltae_model <- sits_train(
@@ -1156,7 +1153,6 @@ ltae_model <- sits_train(
         lr_decay_epochs = 50L,
         lr_decay_rate   = 1.0,
         patience        = 20L,
-        seed            = 290356,
         validation_split     = 0.2)
 )
 # Show training evolution
@@ -1165,8 +1161,8 @@ plot(ltae_model)
 ## Python
 ```{python}
 #| eval: false
-# Set seed 
-r_set_seed(290356)
+# Set seed for reproducibility
+r_set_seed(27072017)
 
 # Train a machine learning model using LightTAE
 ltae_model = sits_train(
@@ -1180,11 +1176,10 @@ ltae_model = sits_train(
             eps = 1e-08,
             weight_decay = 7e-04
         ),
-        lr_decay_epochs = 50L,
+        lr_decay_epochs = 50,
         lr_decay_rate   = 1.0,
-        patience        = 20L,
-        seed            = 290356,
-        validation_split      = 0.2)
+        patience        = 20,
+        validation_split = 0.2)
 )
         
 # Show training evolution
@@ -1206,7 +1201,7 @@ plot(ltae_model)
 ```
 :::
 
-Then, we classify a 16-year time series using the LightTAE model.
+Then, we classify a 17-year time series using the LightTAE model.
 
 :::{.panel-tabset}
 ## R
@@ -1244,11 +1239,17 @@ plot(point_class, bands = ("NDVI", "EVI"))
 #| fig-align: center
 #| out-width: 100%
 # Classify using LTAE model and plot the result
-plot(point_class)
+plot(point_class, bands = c("NDVI", "EVI"))
 ```
 :::
 
-The behaviour of `sits_lighttae()` is similar to that of `sits_tempcnn()`. It points out the possible need for more classes and training data to better represent the transition period between 2004 and 2010. One possibility is that the training data associated with the Pasture class is only consistent with the time series between the years 2005 to 2008. However, the transition from Forest to Pasture in 2004 and from Pasture to Agriculture in 2009-2010 is subject to uncertainty since the classifiers do not agree on the resulting classes. In general, deep learning temporal-aware models are more sensitive to class variability than Random Forest and extreme gradient boosters.
+In this example, the result of `sits_lighttae()` is close to those of the other models: Forest until 2003, Pasture from 2004 to 2009, and `Soy_Corn` afterwards. The labels assigned to the deforestation year (2003–2004) and to some agricultural years (`Soy_Cotton` instead of `Soy_Corn`) change between runs. It points out the possible need for more classes and training data to better represent the transition period between 2004 and 2010. One possibility is that the training data associated with the Pasture class is only consistent with the time series between the years 2005 to 2008. However, the transition from Forest to Pasture in 2004 and from Pasture to Agriculture in 2009-2010 is subject to uncertainty since the classifiers do not agree on the resulting classes. In general, deep learning temporal-aware models are more sensitive to class variability than Random Forest and extreme gradient boosters.
+
+## Reproducibility issues in deep learning algorithms
+
+Setting a seed before training makes the model reproducible when it is trained on a CPU. Models trained on an NVIDIA GPU or on Macs with Apple Silicon may vary slightly between runs. Deep learning algorithms used in `sits` running on CUDA GPUs or Apple MPS are not deterministic. Although models documented in this chapter are trained with a fixed seed, on GPUs the results may vary slightly during runs. This is the generally known behaviour of GPU computing. 
+
+GPU kernels split sums and matrix products across thousands of threads. The order in which partial results are combined depends on how threads are scheduled, and that changes from run to run. Floating-point addition isn't associative, so a different order gives slightly different rounding. Over hundreds of training steps, with dropout, a decaying learning rate and early stopping, these differences accumulate. Label changes are most likely to occur in pixels near a class boundary. In our experience, these changes affect about 3% of pixels.
 
 ## Summary
 

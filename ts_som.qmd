@@ -3,10 +3,6 @@ title: "Self-organized maps for sample quality control"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/self-organized-maps-for-sample-quality-control" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -60,7 +56,7 @@ The `sits` package provides a clustering technique based on self-organizing maps
 knitr::include_graphics("./images/som_structure.png")
 ```
 
-The input data for quality assessment is a set of training samples, which are high-dimensional data; for example, a time series with 25 instances of 4 spectral bands has 100 dimensions. When projecting a high-dimensional dataset into a 2D SOM map, the units of the map (called neurons) compete for each sample. Each time series will be mapped to one of the neurons. Since the number of neurons is smaller than the number of classes, each neuron will be associated with many time series. The resulting 2D map will be a set of clusters. Given that SOM preserves the topological structure of neighborhoods in multiple dimensions, clusters that contain training samples with a given label will usually be neighbors in 2D space. The neighbors of each neuron of a SOM map provide information on intraclass and interclass variability, which is used to detect noisy samples. The methodology of using SOM for sample quality assessment is discussed in detail in the reference paper [@Santos2021a].
+The input data for quality assessment is a set of training samples, which are high-dimensional data; for example, a time series with 25 instances of 4 spectral bands has 100 dimensions. When projecting a high-dimensional dataset into a 2D SOM map, the units of the map (called neurons) compete for each sample. Each time series will be mapped to one of the neurons. Since the number of neurons is smaller than the number of samples, each neuron will be associated with many time series. The resulting 2D map will be a set of clusters. Given that SOM preserves the topological structure of neighborhoods in multiple dimensions, clusters that contain training samples with a given label will usually be neighbors in 2D space. The neighbors of each neuron of a SOM map provide information on intraclass and interclass variability, which is used to detect noisy samples. The methodology of using SOM for sample quality assessment is discussed in detail in the reference paper [@Santos2021a].
 
 ```{r}
 #| label: fig-ts-sommet
@@ -130,18 +126,18 @@ summary(samples_cerrado_mod13q1_2bands)
 
 ## Creating the SOM map
 
-To perform the SOM-based quality assessment, the first step is to run `sits_som_map()`, which uses the `kohonen` R package to compute a SOM grid [@Wehrens2018], controlled by five parameters: 
+To perform the SOM-based quality assessment, the first step is to run `sits_som_map()`, which uses the `kohonen` R package to compute a SOM grid [@Wehrens2018], controlled by the following parameters: 
 
 | Parameter | Meaning |
 |:----------|:--------|
 | `data` | samples to be evaluated. |
 | `grid_xdim`, `grid_ydim` | define the SOM grid size. |
 | `alpha` | starting learning rate, which decreases during the iterations (default = 1). |
-| `distance` | metric for calculating separation between samples. It is either "dtw" or "euclidean" (default is "dtw"). |
+| `distance` | metric for calculating separation between samples: "euclidean", "dtw", or "cosine". In this chapter, we use "euclidean" (using "dtw" distance is deprecated). |
 | `rlen` | number of iterations (default = 100). |
-| `mode` | defines multiprocessing support. When using `sits_som_map()` in machines which have multiprocessing support for the OpenMP protocol, setting the learning mode parameter `mode` to "patch" improves processing time. In Windows, please use "online". |
+| `mode` | learning mode: "online" (default), "batch", or "pbatch". When using `sits_som_map()` in machines which have multiprocessing support for the OpenMP protocol, setting `mode` to "pbatch" (parallel batch) improves processing time. In Windows, please use "online". |
 
-We suggest using the Dynamic Time Warping ("dtw") metric as the distance measure. It is a technique used to measure the similarity between two temporal sequences that may vary in speed or timing [@Berndt1994]. The core idea of DTW is to find the optimal alignment between two sequences by allowing non-linear mapping of one sequence onto another. In time series analysis, DTW matches two series slightly out of sync. This property is useful in land use studies for matching time series of agricultural areas [@Maus2015].
+We use the Euclidean distance as the similarity measure. Since all samples are regular time series with the same number of observations, each sample is a point in a feature space with a fixed number of dimensions, and the Euclidean distance compares the values of each band at the same dates. It is much faster to compute than Dynamic Time Warping (DTW), a technique that finds the optimal alignment between two sequences that may vary in speed or timing by allowing a non-linear mapping of one sequence onto another [@Berndt1994; @Maus2015].
 
 :::{.panel-tabset}
 ## R
@@ -155,14 +151,14 @@ We suggest using the Dynamic Time Warping ("dtw") metric as the distance measure
 #| out-width: 100%
 #| fig-align: center
 #| fig-cap: "SOM map for the Cerrado samples."
-# Set seed
-set.seed(290356)
+# Set seed for reproducibility
+set.seed(27072017)
 # Clustering time series using SOM
 som_cluster <- sits_som_map(samples_cerrado_mod13q1_2bands,
     grid_xdim = 15,
     grid_ydim = 15,
     alpha = 1.0,
-    distance = "dtw",
+    distance = "euclidean",
     rlen = 20
 )
 # Plot the SOM map
@@ -171,12 +167,14 @@ plot(som_cluster)
 ## Python
 ```{python}
 #| eval: false
+# Set seed for reproducibility
+r_set_seed(27072017)
 # Clustering time series using SOM
 som_cluster = sits_som_map(samples_cerrado_mod13q1_2bands,
     grid_xdim = 15,
     grid_ydim = 15,
     alpha = 1.0,
-    distance = "dtw",
+    distance = "euclidean",
     rlen = 20
 )
 # Plot the SOM map
@@ -204,11 +202,11 @@ The output of the `sits_som_map()` is a list with three elements:
 - `labelled_neurons`: a tibble with information on the neurons. For each neuron, it gives the prior and posterior probabilities of all labels which occur in the samples assigned to it.
 - the SOM grid. To plot the SOM grid, use `plot()`. The neurons are labelled using majority voting.
 
-The SOM grid shows that most classes are associated with neurons close to each other, although there are exceptions. Some Pasture neurons are far from the main cluster because the transition between open savanna and pasture areas is not always well defined and depends on climate and latitude. Also, the neurons associated with Soy_Fallow are dispersed in the map, indicating possible problems in distinguishing this class from the other agricultural classes. The SOM map can be used to remove outliers, as shown below.
+The SOM grid shows that most classes are associated with neurons close to each other. The agricultural classes, whose NDVI time series have one or two growing cycles, occupy one side of the map, while the natural vegetation classes occupy the other side, with `Pasture` neurons in between. There are exceptions: some `Pasture` neurons are far from the main cluster because the transition between open savanna and pasture areas is not always well defined and depends on climate and latitude. Also, classes with few samples, such as `Silviculture`, `Millet_Cotton`, and `Dunes`, are the majority label of only a few neurons, and the `Silviculture` neurons are scattered among those of `Dense_Woodland`. The SOM map can be used to remove outliers, as shown below.
 
 ## Measuring confusion between labels using SOM
 
-The second step in SOM-based quality assessment is understanding the confusion between labels. The function `sits_som_evaluate_cluster()` groups neurons by their majority label and produces a tibble. Neurons are grouped into clusters, and there will be as many clusters as there are labels. The result shows the percentage of samples of each label in each cluster. Ideally, all samples of each cluster would have the same label. In practice, clusters contain samples with different labels. This information helps in measuring the confusion between samples.
+The second step in SOM-based quality assessment is understanding the confusion between labels. The function `sits_som_evaluate_cluster()` groups neurons by their majority label and produces a tibble. Neurons are grouped into clusters, with one cluster for each label that is the majority label of at least one neuron. The result shows the percentage of samples of each label in each cluster. Ideally, all samples of each cluster would have the same label. In practice, clusters contain samples with different labels. This information helps in measuring the confusion between samples.
 
 :::{.panel-tabset}
 ## R
@@ -256,11 +254,11 @@ plot(som_eval)
 ```
 :::
 
-Many labels are associated with clusters where there are some samples with a different label. Such confusion between labels arises because sample labeling is subjective and can be biased. In many cases, interpreters use high-resolution data to identify samples. However, the actual images to be classified are captured by satellites with lower resolution. In our case study, a MOD13Q1 image has pixels with 250 m resolution. As such, the correspondence between labeled locations in high-resolution images and mid- to low-resolution images is not direct. The confusion by sample label can be visualized in a bar plot using `plot()`, as shown below. The bar plot shows some confusion between the labels associated with the natural vegetation typical of the Brazilian Cerrado (`Savanna`, `Savanna_Parkland`, `Rocky_Savanna`). This mixture is due to the large variability of the natural vegetation of the Cerrado biome, which makes it difficult to draw sharp boundaries between classes. Some confusion is also visible between the agricultural classes. The `Fallow_Cotton` class is a particularly difficult one since many of the samples assigned to this class are confused with `Soy_Cotton` and `Millet_Cotton`.
+Many labels are associated with clusters where there are some samples with a different label. Such confusion between labels arises because sample labeling is subjective and can be biased. In many cases, interpreters use high-resolution data to identify samples. However, the actual images to be classified are captured by satellites with lower resolution. In our case study, a MOD13Q1 image has pixels with 250 m resolution. As such, the correspondence between labeled locations in high-resolution images and mid- to low-resolution images is not direct. The confusion by sample label can be visualized in a bar plot using `plot()`, as shown below. The bar plot shows some confusion between the labels associated with the natural vegetation typical of the Brazilian Cerrado (`Savanna`, `Savanna_Parkland`, `Rocky_Savanna`). This mixture is due to the large variability of the natural vegetation of the Cerrado biome, which makes it difficult to draw sharp boundaries between classes. Some confusion is also visible between the agricultural classes. The `Fallow_Cotton` and `Millet_Cotton` classes are particularly difficult ones: the `Millet_Cotton` cluster has more `Fallow_Cotton` samples (46%) than `Millet_Cotton` ones (40%), and 22% of the samples in the `Fallow_Cotton` cluster are labeled as `Soy_Cotton`. The `Silviculture` cluster is also mixed, with about one third of its samples labeled as `Dense_Woodland`, since planted forests and natural woodlands have similar NDVI and EVI responses.
 
 ## Detecting noisy samples using SOM
 
-The third step in the quality assessment uses the discrete probability distribution associated with each neuron, which is included in the `labeled_neurons` tibble produced by `sits_som_map()`. This approach associates probabilities with frequency of occurrence. More homogeneous neurons (those in which one label has high frequency) are assumed to be composed of good quality samples. Heterogeneous neurons (those with two or more classes with significant frequencies) are likely to contain noisy samples. 
+The third step in the quality assessment uses the discrete probability distribution associated with each neuron, which is included in the `labelled_neurons` tibble produced by `sits_som_map()`. This approach associates probabilities with frequency of occurrence. More homogeneous neurons (those in which one label has high frequency) are assumed to be composed of good quality samples. Heterogeneous neurons (those with two or more classes with significant frequencies) are likely to contain noisy samples. 
 
 To identify noisy samples, we take the result of the `sits_som_map()` function as the first argument to the function `sits_som_clean_samples()`. This function finds out which samples are noisy, which are clean, and which need to be further examined by the user. It requires the following parameters:
 
@@ -283,7 +281,7 @@ Based on these two probabilities, each sample is evaluated as follows:
 2. If the prior probability is greater or equal to `prior_threshold` and the posterior probability calculated by Bayesian inference is greater or equal to `posterior_threshold`, the sample is assumed not to be noisy and thus is tagged as "clean";
 3. If the prior probability is greater or equal to `prior_threshold` and the posterior probability is less than `posterior_threshold`, we have a situation when the sample is part of the majority level of those assigned to its neuron, but its label is not consistent with most of its neighbors. This is an anomalous condition and is tagged as "analyze". Users are encouraged to inspect such samples to find out whether they are in fact noisy or not.
 
-The `sits_som_clean_samples()` function has an additional parameter (`keep`), which indicates which samples should be kept in the set based on their prior and posterior probabilities. The default for `keep` is `c("clean", "analyze")`. As a result of the cleaning, about 900 samples have been considered to be noisy and thus to be possibly removed. We first show the complete distribution of the samples and later remove the noisy ones.
+The `sits_som_clean_samples()` function has an additional parameter (`keep`), which indicates which samples should be kept in the set based on their prior and posterior probabilities. The default for `keep` is `c("clean", "analyze")`. We first show the complete distribution of the samples and later remove the noisy ones.
 
 :::{.panel-tabset}
 ## R
@@ -370,7 +368,7 @@ summary(new_samples)
 ```
 :::
 
-All samples of the classes which had the highest confusion with others (`Fallow_Cotton`, `Silviculture`, and `Millet_Cotton`) are marked as noisy and have been removed. Classes `Fallow_Cotton` and `Millet_Cotton` are not distinguishable from other crops. Samples of class `Silviculture` (planted forests) have been removed since they have been confused with natural forests and woodlands in the SOM map. Further analysis includes calculating the SOM map and confusion matrix for the new set, as shown in the following example.
+Of the 50,160 original samples, 39,783 are kept, and about 21% are considered noisy and removed. The classes which had the highest confusion with others are the most affected. All `Millet_Cotton` samples are marked as noisy and have been removed, since this class is not distinguishable from other cotton crops. Most samples of `Fallow_Cotton` (69%) and `Silviculture` (80%) have also been removed; samples of class `Silviculture` (planted forests) have been confused with natural forests and woodlands in the SOM map. The `Soy_Fallow` class loses 44% of its samples, `Dunes` keeps all of them, and the other classes lose between 15% and 22%. Further analysis includes calculating the SOM map and confusion matrix for the new set, as shown in the following example.
 
 :::{.panel-tabset}
 ## R
@@ -389,7 +387,7 @@ new_cluster <- sits_som_map(
    grid_ydim = 15,
    alpha = 1.0,
    rlen = 20,
-   distance = "dtw")
+   distance = "euclidean")
 
 # Evaluate the mixture in the new SOM clusters
 new_cluster_mixture <- sits_som_evaluate_cluster(new_cluster)
@@ -408,7 +406,7 @@ new_cluster = sits_som_map(
    grid_ydim = 15,
    alpha = 1.0,
    rlen = 20,
-   distance = "dtw")
+   distance = "euclidean")
    
 # Evaluate the mixture in the new SOM clusters
 new_cluster_mixture = sits_som_evaluate_cluster(new_cluster)
@@ -429,12 +427,12 @@ plot(new_cluster_mixture)
 ```
 :::
 
-As expected, the new confusion map shows a significant improvement over the previous one. This result should be interpreted carefully since it may be due to different effects. The most direct interpretation is that `Millet_Cotton` and `Silviculture` cannot be easily separated from the other classes, given the current attributes (a time series of NDVI and EVI indices from MODIS images). In such situations, users should consider increasing the number of samples from the less represented classes, including more MODIS bands, or working with higher resolution satellites. The results of the SOM method should be interpreted based on the users' understanding of the ecosystems and agricultural practices of the study region.
+As expected, the new confusion map shows a significant improvement over the previous one. All clusters now have at least 94% of samples of a single label; the largest remaining mixture is in the `Fallow_Cotton` cluster, where 6% of the samples are labeled as `Soy_Cotton`. The remaining `Silviculture` samples no longer form a cluster of their own. This result should be interpreted carefully since it may be due to different effects. The most direct interpretation is that `Millet_Cotton` and `Silviculture` cannot be easily separated from the other classes, given the current attributes (a time series of NDVI and EVI indices from MODIS images). In such situations, users should consider increasing the number of samples from the less represented classes, including more MODIS bands, or working with higher resolution satellites. The results of the SOM method should be interpreted based on the users' understanding of the ecosystems and agricultural practices of the study region.
 
 The SOM-based analysis discards samples that can be confused with samples of other classes. After removing noisy samples or uncertain classes, the dataset obtains a better validation score since there is less confusion between classes. Users should analyze the results with care. Not all discarded samples are low-quality ones. Confusion between samples of different classes can result from inconsistent labeling or from the lack of capacity of satellite data to distinguish between chosen classes. When many samples are discarded, as in the current example, revising the whole classification schema is advisable. The aim of selecting training data should always be to match the reality on the ground to the power of remote sensing data to identify differences. No analysis procedure can replace actual user experience and knowledge of the study region.
 
 ## Summary
 
-In this chapter, we discuss the use of SOM as a proven clustering method for removing noisy samples and those that cannot be easily distinguished from other samples of other classes. Experience with `sits` indicates that using SOM is a good way to assess data quality. In the next section, we focus on a complementary method of removing sample imbalance.
+In this chapter, we discuss the use of SOM as a proven clustering method for removing noisy samples and those that cannot be easily distinguished from other samples of other classes. Experience with `sits` indicates that using SOM is a good way to assess data quality. In the next chapter, we focus on a complementary method of removing sample imbalance.
 
 ## References{-}

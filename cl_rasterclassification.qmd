@@ -3,10 +3,6 @@ title: "Classification of raster data cubes"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/classification-of-raster-data-cubes" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -57,7 +53,7 @@ This chapter discusses how to classify data cubes by providing a step-by-step ex
 
 ## Data cube for case study
 
-The examples of this chapter use a pre-built data cube of Sentinel-2 images, available in the package `sitsdata`. These images are from the `SENTINEL-2-L2A` collection in Microsoft Planetary Computer (`MPC`). The data consists of bands B02, B8A, and B11, and indexes NDVI, EVI, and NBR in a small area of $1200 \times 1200$ pixels in the state of Rondonia. As explained in Chapter [Data cubes from local files](https://e-sensing.github.io/sitsbook/dc_localcubes.html), we need to inform `sits` how to parse these file names to obtain tile, date, and band information. Image files are named according to the convention "satellite_sensor_tile_band_date" (e.g., `SENTINEL-2_MSI_20LKP_B02_2020_06_04.tif`) which is the default format in `sits`.
+The examples of this chapter use a pre-built data cube of Sentinel-2 images, available in Hugging Face. These images are from the `SENTINEL-2-L2A` collection in Microsoft Planetary Computer (`MPC`). The data consists of bands B02, B03, B04, B05, B06, B07, B08, B8A, B11, and B12, and indexes NDVI, EVI, and NBR, for 23 dates from 2022-01-05 to 2022-12-23, in a small area of $1200 \times 1200$ pixels with 20 m resolution in MGRS tile 20LMR, in the state of Rondonia. As explained in Chapter [Data cubes from local files](https://e-sensing.github.io/sitsbook/dc_localcubes.html), `sits` needs to parse the file names to obtain tile, date, and band information. Image files are named according to the convention "satellite_sensor_tile_band_date" (e.g., `SENTINEL-2_MSI_20LMR_B02_2022-01-05.tif`), which is the default format in `sits`.
 
 :::{.panel-tabset}
 ## R
@@ -69,7 +65,7 @@ The examples of this chapter use a pre-built data cube of Sentinel-2 images, ava
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|   Color composite image of the cube for date 2022-07-16.
+#|   NDVI image of the cube for date 2022-07-16.
 #| fig-align: center
 #| out-width: 80%
 # Read data cube from Hugging Face
@@ -86,7 +82,7 @@ plot(rondonia_20LMR, date = "2022-07-16", band = "NDVI")
 ```{python}
 #| eval: false
 # Read data cube from Hugging Face
-rondonia_20LMR <- sits_from_hf(
+rondonia_20LMR = sits_from_hf(
     repo = "e-sensing/book_Rondonia20LMR",
     type = "dataset",
     output_dir = tempdir_data
@@ -104,7 +100,7 @@ plot(rondonia_20LMR, date = "2022-07-16", band = "NDVI")
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|   Color composite image of the cube for date 2022-07-16.
+#|   NDVI image of the cube for date 2022-07-16.
 #| fig-align: center
 #| out-width: 80%
 # Plot the cube
@@ -114,7 +110,7 @@ plot(rondonia_20LMR, date = "2022-07-16", band = "NDVI")
 
 ## Training data for the case study
 
-This case study uses the training dataset `samples_deforestation_rondonia`, available in package `sitsdata`. This dataset consists of 6,007 samples collected from Sentinel-2 images covering the state of Rondonia. There are nine classes: `Clear_Cut_Bare_Soil`, `Clear_Cut_Burned_Area`, `Mountainside_Forest`, `Forest`, `Riparian_Forest`, `Clear_Cut_Vegetation`, `Water`, `Wetland`, and `Seasonally_Flooded`. Each time series contains values from Sentinel-2/2A bands B02, B03, B04, B05, B06, B07, B8A, B08, B11 and B12, from 2022-01-05 to 2022-12-23 in 16-day intervals. The samples are intended to detect deforestation events and have been collected by remote sensing experts using visual interpretation.
+This case study uses the training dataset `samples_deforestation_rondonia`, available in Hugging Face. This dataset consists of 6,007 samples collected from Sentinel-2 images covering the state of Rondonia. There are nine classes: `Clear_Cut_Bare_Soil`, `Clear_Cut_Burned_Area`, `Mountainside_Forest`, `Forest`, `Riparian_Forest`, `Clear_Cut_Vegetation`, `Water`, `Wetland`, and `Seasonally_Flooded`. Each time series contains values from Sentinel-2/2A bands B02, B03, B04, B05, B06, B07, B8A, B08, B11 and B12, from 2022-01-05 to 2022-12-23 in 16-day intervals. The samples are intended to detect deforestation events and have been collected by remote sensing experts using visual interpretation.
 
 :::{.panel-tabset}
 ## R
@@ -155,7 +151,7 @@ summary(samples_deforestation_rondonia)
 ```
 :::
 
-It is helpful to plot the basic patterns associated with the samples to understand the training set better. The function `sits_patterns()` uses a generalized additive model (GAM) to predict a smooth, idealized approximation to the time series associated with each class for all bands. Since the data cube used in the classification has 10 bands, we obtain the indexes NDVI, EVI, and NBR before showing the patterns.
+It is helpful to plot the basic patterns associated with the samples to understand the training set better. The function `sits_patterns()` uses a generalized additive model (GAM) to predict a smooth, idealized approximation to the time series associated with each class for all bands. Since the training samples have only the 10 spectral bands, we compute the indexes NDVI, EVI, and NBR with `sits_apply()` before showing the patterns.
 
 :::{.panel-tabset}
 ## R
@@ -222,7 +218,7 @@ plot(patterns_20LMR)
 ```
 :::
 
-The patterns show different temporal responses for the selected classes. They match the typical behavior of deforestation in the Amazon. In most cases, the forest is cut at the start of the dry season (May/June). At the end of the dry season, some clear-cut areas are burned to clean the remains; this action is reflected in the steep fall of the response of B11 values of burned area samples after August. The areas where native trees have been cut but some vegetation remains ("Clear_Cut_Vegetation") have values in the B8A band that increase during the period.
+The patterns show different temporal responses for the selected classes. They match the typical behavior of deforestation in the Amazon. In most cases, the forest is cut at the start of the dry season (May/June). At the end of the dry season, some clear-cut areas are burned to clean the remains; this action is reflected in the steep fall of the NBR values of burned area samples, which reach negative values in September. The NBR of `Clear_Cut_Bare_Soil` samples also decreases after June, but less sharply. The areas where native trees have been cut but some vegetation remains (`Clear_Cut_Vegetation`) keep NDVI and EVI values close to those of forest areas throughout the year, which makes them harder to separate from the forest classes.
 
 ## Training machine learning models
 
@@ -241,8 +237,8 @@ The next step is to train a machine learning model to illustrate CPU-based class
 #|   Most relevant variables of the Random Forest model.
 #| fig-align: center
 #| out-width: 100%
-# set the seed to get the same result
-set.seed(03022024)
+# set the seed for reproducibility
+set.seed(27072017)
 
 # Train model using Random Forest algorithm
 rfor_model <- sits_train(
@@ -256,8 +252,8 @@ plot(rfor_model)
 ## Python
 ```{python}
 #| eval: false
-# set the seed to get the same result
-r_set_seed(3022024)
+# set the seed for reproducibility
+r_set_seed(27072017)
 
 # Train model using Random Forest algorithm
 rfor_model = sits_train(
@@ -296,13 +292,13 @@ To classify both data cubes and sets of time series, use `sits_classify()`, whic
 |:----------|:--------|
 | `data` | either a data cube or a set of time series (mandatory). |
 | `ml_model` | a trained model that uses one of the machine learning methods provided (mandatory). |
-| `impute_fn` | imputation function used to interpolate NA values (default = `impute_linear`). |
+| `impute_fn` | imputation function used to interpolate NA values (default = `impute_linear()`). |
 | `roi` | Region of interest where pixels will be classified. See details in the function documentation. |
 | `exclusion_mask` | Areas to be excluded from the classification, defined by either an `sf` object or by a shapefile (optional). |
 | `start_date` | Start date for the classification process (optional). |
 | `end_date` | End date for the classification process (optional). |
 | `multicores` | number of CPU cores that will be used for processing (default = 2). |
-| `memsize` | RAM memory available for classification in GB (default = 4). |
+| `memsize` | RAM memory available for classification in GB (default = 8). |
 | `gpu_memory` | if a GPU is available, defines the graphics memory to be used for classification (default = 4). |
 | `batch_size` | size of samples to be sent to GPU for classification (default is 1000 * `gpu_memory`). |
 | `output_dir` | Directory where results will be stored (mandatory for raster data cubes). |
@@ -436,14 +432,6 @@ plot(rondonia_20LMR_bayes, labels = ("Forest"),  palette = "YlGn")
 #|   Smoothed probability map for class Forest.
 #| fig-align: center
 #| out-width: 80%
-# Smoothen a probability cube
-rondonia_20LMR_bayes <- sits_smooth(
-    cube    = rondonia_20LMR_probs,
-    output_dir = tempdir_r,
-    version = "rf-raster",
-    multicores = 4,
-    memsize = 16)
-
 plot(rondonia_20LMR_bayes, labels = c("Forest"),  palette = "YlGn")
 ```
 :::
@@ -601,7 +589,7 @@ plot(rondonia_20LMR_probs_tcnn, labels = c("Forest"),  palette = "YlGn")
 #| eval: false
 # ensure model and data cube use the same bands for classification
 rondonia_20LMR = sits_select(rondonia_20LMR, bands = sits_bands(tcnn_model))
-#| 
+
 # Classify the data cube
 rondonia_20LMR_probs_tcnn = sits_classify(
     rondonia_20LMR,

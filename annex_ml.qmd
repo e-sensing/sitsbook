@@ -19,7 +19,7 @@ library(sitsdata)
 library(lightgbm)
 # set tempdir if it does not exist 
 tempdir_r <- "~/sitsbook/tempdir/R/annex_ml"
-dir.create(tempdir_r, showWarnings = FALSE)
+dir.create(tempdir_r, showWarnings = FALSE, recursive = TRUE)
 ```
 
 
@@ -29,7 +29,7 @@ This section provides guidance for experts that want to include new methods for 
 
 ## Common features for all classification algorithms
 
-All machine learning and deep learning algorithm in `sits` follow the same logic; all models are created by `sits_train()`. This function has two parameters: (a) `samples`, a set of time series with the training samples; (b) `ml_method`, a function that fits the model to the input data. The result is a function that is passed on to `sits_classify()` to classify time series or data cubes. The structure of `sits_train()` is simple, as shown below.
+All machine learning and deep learning algorithms in `sits` follow the same logic; all models are created by `sits_train()`. This function has two parameters: (a) `samples`, a set of time series with the training samples; (b) `ml_method`, a function that fits the model to the input data. The result is a function that is passed on to `sits_classify()` to classify time series or data cubes. The structure of `sits_train()` is simple, as shown below.
 
 ```{r}
 #| eval: false
@@ -41,9 +41,9 @@ sits_train <- function(samples, ml_method){
 }
 ```
 
-In R terms, `sits_train()` is a function factory, i.e., a function that makes functions. Such behavior is possible because functions are first-class objects in R. In other words, they can be bound to a name in the same way that variables are. A second propriety of R is that functions capture (enclose) the environment in which they are created. In other words, when a function is returned as a result of another function, the internal variables used to create it are available inside its environment. In programming language, this technique is called "closure". 
+In R terms, `sits_train()` is a function factory, i.e., a function that makes functions. Such behavior is possible because functions are first-class objects in R. In other words, they can be bound to a name in the same way that variables are. A second property of R is that functions capture (enclose) the environment in which they are created. In other words, when a function is returned as a result of another function, the internal variables used to create it are available inside its environment. In programming language, this technique is called "closure". 
 
-The following definition from Wikipedia captures the purpose of clousures: *"Operationally, a closure is a record storing a function together with an environment. The environment is a mapping associating each free variable of the function with the value or reference to which the name was bound when the closure was created. A closure allows the function to access those captured variables through the closure's copies of their values or references, even when the function is invoked outside their scope."*
+The following definition from Wikipedia captures the purpose of closures: *"Operationally, a closure is a record storing a function together with an environment. The environment is a mapping associating each free variable of the function with the value or reference to which the name was bound when the closure was created. A closure allows the function to access those captured variables through the closure's copies of their values or references, even when the function is invoked outside their scope."*
 
 In `sits`, the properties of closures are used as a basis for making training and classification independent. The return of `sits_train()` is a model that contains information on how to classify input values, as well as information on the samples used to train the model. 
 
@@ -100,7 +100,7 @@ train_samples <- train_samples[sel, ]
 
 To include the `lightgbm` package as part of `sits`, we need to create a new training function which is compatible with the other machine learning methods of the package and will be called by `sits_train()`. For compatibility, this new function will be called `sits_lightgbm()`. Its implementation uses two functions from the `lightgbm`: (a) `lgb.Dataset()`, which transforms training and test samples into internal structures; (b) `lgb.train()`, which trains the model.
 
-The parameters of `lightgbm::lgb.train()` are: (a) `boosting_type`, boosting algorithm; (b) `objective`, classification objective (c) `num_iterations`, number of runs; (d) `max_depth`, maximum tree depth; (d) `min_samples_leaf`,  minimum size of data in one leaf (to avoid overfitting); (f) `learning_rate`,  learning rate of the algorithm; (g) `n_iter_no_change`, number of successive iterations to stop training when validation metrics do not improve; (h) `validation_split`, fraction of training data to be used as validation data. 
+The parameters of `sits_lightgbm()`, which are passed to `lightgbm::lgb.train()`, are: (a) `boosting_type`, boosting algorithm; (b) `objective`, classification objective; (c) `num_iterations`, number of runs; (d) `max_depth`, maximum tree depth; (e) `min_samples_leaf`, minimum size of data in one leaf (to avoid overfitting); (f) `learning_rate`,  learning rate of the algorithm; (g) `n_iter_no_change`, number of successive iterations to stop training when validation metrics do not improve; (h) `validation_split`, fraction of training data to be used as validation data. 
 
 ```{r}
 #| eval: false
@@ -223,6 +223,8 @@ As a result, the following calls are equivalent.
 ```{r}
 #| eval: false
 # building a model using sits_train
+# Set seed for reproducibility
+set.seed(27072017)
 lgbm_model <- sits_train(samples, sits_lightgbm())
 # building a model directly
 lgbm_model <- sits_lightgbm(samples)
@@ -271,6 +273,8 @@ samples_2bands <- sits_select(
     bands = c("NDVI", "EVI")
 )
 # train lightGBM model
+# Set seed for reproducibility
+set.seed(27072017)
 lgb_model <- sits_train(samples_2bands, sits_lightgbm())
 
 # Classify the data cube

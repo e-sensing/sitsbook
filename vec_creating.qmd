@@ -1,11 +1,7 @@
 ---
-title: "Creating vector data cube from local files"
+title: "Creating vector data cubes from local files"
 format: html
 ---
-
-<a href="https://www.kaggle.com/code/esensing/creating-vector-data-cube-from-local-files" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
 
 ### Configurations to run this chapter{-}
 
@@ -47,7 +43,7 @@ tempdir_data.mkdir(parents=True, exist_ok=True)
 
 ## Introduction 
 
-In many situations, users may want to create vector data cubes from local files. The most common case is when the want to recover a vector file has been previously created. An alternative is when users want to join a vector data file to a raster data cube. Recall that `sits` uses a specific notion of vector data cubes, which are polygons that cover an entire period of time. One example are farm boundaries for agricultural statistics. 
+In many situations, users may want to create vector data cubes from local files. The most common case is when users want to recover a vector file that has been previously created. An alternative is when users want to join a vector data file to a raster data cube. Recall that `sits` uses a specific notion of vector data cubes, which are polygons that cover an entire period of time. One example are farm boundaries for agricultural statistics. 
 
 To be used for classification, vector cubes are associated to a raster cube. In this way, classification is done on a polygon-by-polygon basis. Given a polygon which matches part of a raster cube, `sits` uses pixels inside the polygon to obtain a set of time series that are used for classification, as shown in the example below.
 
@@ -57,9 +53,9 @@ In what follows, we illustrate the procedure of linking vector and raster file.
 ## Retrieving an external vector file 
 
 In this example, we will use a vector file developed by the "Fields of the World" (FTW)
-project [@Kerner2025]. FTW is a community-driven, global initiative that uses artificial intelligence and satellite imagery to map every agricultural field on Earth. Its aims are to detect and outline agricultural field boundaries at scale using machine learning and deep learning. It provide high-resolution boundary data spanning hundreds of countries and territories, mapping billions of individual field polygons. For more details in the project, please visit the [Fields of the World website](https://fieldsofthe.world/).
+project [@Kerner2025]. FTW is a community-driven, global initiative that uses artificial intelligence and satellite imagery to map every agricultural field on Earth. Its aims are to detect and outline agricultural field boundaries at scale using machine learning and deep learning. It provides high-resolution boundary data spanning hundreds of countries and territories, mapping billions of individual field polygons. For more details on the project, please visit the [Fields of the World website](https://fieldsofthe.world/).
 
-The selected FTW subset covers an agricultural area in the State of Bahia in Brazil and corresponds to an area inside the `S13W46` grid provide by FTW in their website, defined by the bounding box with limits `(lat_min = -11.82, lat_max = -11.57, lon_min = -45.75, lon_max = -45.52)`. The  FTW file contains closed polygons which are geometrically consistent. The data is available in the `sitsdata` package, as show below. 
+The selected FTW subset covers an agricultural area in the State of Bahia in Brazil and corresponds to an area inside the `S13W46` grid provided by FTW on their website, defined by the bounding box with limits `(lat_min = -11.82, lat_max = -11.57, lon_min = -45.75, lon_max = -45.52)`. The  FTW file contains closed polygons which are geometrically consistent. The data is available in the `sitsdata` package, as shown below. 
 
 
 :::{.panel-tabset}
@@ -99,11 +95,11 @@ to conform to the expected `sits` file format for raster and vector processed fi
 
 
 For further information, please see 
-the section ["Reading classified images as a local data cube](https://e-sensing.github.io/sitsbook/dc_localcubes.html#reading-classified-images-as-local-data-cube) in this book. 
+the section ["Reading classified images as a local data cube"](https://e-sensing.github.io/sitsbook/dc_localcubes.html#reading-classified-images-as-local-data-cube) in this book. 
 
 ## Retrieving a local data cube
 
-In this example, we will use an embedding cube covering the same region as the FTW segments. This cube has been produced using the scripts described in the ["Building regional embeddings"](https://e-sensing.github.io/sitsbook/emb_build.html). The original data consists of a two-year LANDSAT-8 cube for the period 2023-01-01 to 2024-12-31 covering the Brazilian Cerrado biome in monnthly intervals. To build the embedding, we used the JeLEPA algorithm [Balestriero2025] which is implemented by the `sits_ssl_lejepa()` function. 
+In this example, we will use an embedding cube covering the same region as the FTW segments. This cube has been produced using the scripts described in the ["Building regional embeddings"](https://e-sensing.github.io/sitsbook/emb_build.html). The original data consists of a two-year LANDSAT-8 cube for the period 2023-01-01 to 2024-12-31 covering the Brazilian Cerrado biome in monthly intervals. The embedding cube has 64 bands (`EMB01` to `EMB64`) and a single time instance (2024-01-01), since each embedding summarizes the whole time series of a pixel. To build the embedding, we used the LeJEPA algorithm [@Balestriero2025] which is implemented by the `sits_ssl_lejepa()` function. 
 
 :::{.panel-tabset}
 ## R
@@ -224,7 +220,7 @@ vec_lejepa_cube = sits_cube(
     collection = "LANDSAT-OLI-16D",
     raster_cube = lejepa_cube,
     vector_dir = fow_dir,
-    parse_info = c("X1", "X2", "tile", "start_date", "end_date", "band", "version")
+    parse_info = ("X1", "X2", "tile", "start_date", "end_date", "band", "version")
 )
 
 # plot the segmented cube
@@ -255,9 +251,9 @@ plot(vec_lejepa_cube,
 ## Training a classification model 
 
 After building a vector data cube, we can now classify it, following the guidelines 
-of the previous chapter ["Object-based time series image analysis](https://e-sensing.github.io/sitsbook/vec_obia.html). We start by building 
+of the previous chapter ["Object-based time series image analysis"](https://e-sensing.github.io/sitsbook/vec_obia.html). We start by building 
 a machine learning model using the MLP (multi-layer perceptron) algorithm. To do so,
-we use a samples of a labelled training set developed by the `sits` team for LUCC classification in the Cerrado biome in Brazil. The data set is available in
+we use a sample of a labelled training set developed by the `sits` team for LUCC classification in the Cerrado biome in Brazil. The data set is available in
 Hugging Face. 
 
 :::{.panel-tabset}
@@ -274,9 +270,11 @@ samples_cerrado <- sits_from_hf(
   file = "labelled_samples_cerrado.parquet",
   type = "dataset"
 )
-# Use 10% of  samples
+# Set seed for reproducibility
+set.seed(27072017)
+# Use 10% of samples
 samples_cerrado_frac <- sits_sample(samples_cerrado, frac = 0.1)
-# plot cube
+# show the summary of the samples
 summary(samples_cerrado_frac)
 ```
 ## Python
@@ -289,9 +287,11 @@ samples_cerrado = sits_from_hf(
   file = "labelled_samples_cerrado.parquet",
   type = "dataset"
 )
-# Use 10% of  samples
+# Set seed for reproducibility
+r_set_seed(27072017)
+# Use 10% of samples
 samples_cerrado_frac = sits_sample(samples_cerrado, frac = 0.1)
-# plot cube
+# show the summary of the samples
 summary(samples_cerrado_frac)
 ```
 ```{r}
@@ -304,7 +304,7 @@ summary(samples_cerrado_frac)
 ```
 :::
 
-These samples were obtained by extracting time series for Landsat data cube. As 
+These samples were obtained by extracting time series from a Landsat data cube. As 
 such their data contains values for the original Landsat bands. To be used to 
 train embeddings, they have to be converted to the same dimensions as those 
 of embeddings cube. To do so, we follow the procedure used in the
@@ -371,6 +371,8 @@ After converting the samples to the embedding space, we build a classification m
 #|  Accuracy and loss functions of the MLP model.
 #| fig-align: center
 #| out-width: 80%
+# Set seed for reproducibility
+set.seed(27072017)
 # train mlp model
 mlp_model <- sits_train(
     samples = samples_cerrado_enc,
@@ -394,11 +396,13 @@ plot(mlp_model)
 #|  Evolution of accuracy and loss functions of the multi-layer perceptron model.
 #| fig-align: center
 #| out-width: 80%
+# Set seed for reproducibility
+r_set_seed(27072017)
 # train mlp model
 mlp_model = sits_train(
     samples = samples_cerrado_enc,
     ml_method = sits_mlp(
-        layers = c(256, 256, 256)
+        layers = (256, 256, 256)
     )
 )
 # plot the evolution 
@@ -424,9 +428,9 @@ plot(mlp_model)
 
 ## Obtaining a classified map using a vector data cube
 
-To classify the cube `vector_lejepa_cube`, we follow the procedure described
+To classify the cube `vec_lejepa_cube`, we follow the procedure described
 in Chapter ["Object-based time series image analysis"](https://e-sensing.github.io/sitsbook/vec_obia.html). The first step
-is a pixel-based classification using the trained model to the probabilities
+is a pixel-based classification using the trained model to obtain the probabilities
 associated to each pixel for each class. The `memsize`, `multicores` 
 and `gpu_memory` parameters should be set by users according to the capabilities
 of their machines.
@@ -443,7 +447,7 @@ of their machines.
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|  Probabilites for class "Annual Crop"
+#|  Probabilities for class "Annual Crop"
 #| fig-align: center
 #| out-width: 80%
 # classify the embeddings cube to obtain class probabilities
@@ -463,9 +467,8 @@ plot(vec_lejepa_cube_probs, labels = "Annual_Crop")
 #| eval: false
 # classify the embeddings cube to obtain class probabilities
 vec_lejepa_cube_probs = sits_classify(
-    data = vector_lejepa_cube,
+    data = vec_lejepa_cube,
     ml_model = mlp_model, 
-    roi = segments,
     multicores = 4,
     memsize = 8, 
     gpu_memory = 8, 
@@ -482,7 +485,7 @@ plot(vec_lejepa_cube_probs, labels = "Annual_Crop")
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|  Probabilites for class "Annual Crop". 
+#|  Probabilities for class "Annual Crop". 
 #| fig-align: center
 #| out-width: 80%
 # plot the probabilities of label "Annual_Crop"
@@ -490,7 +493,7 @@ plot(vec_lejepa_cube_probs, labels = "Annual_Crop")
 ```
 :::
 
-After obtaning the probabilities, the next step is smoothing them. Given that
+After obtaining the probabilities, the next step is smoothing them. Given that
 the input is a vector data cube, each segment defines a neighborhood boundary
 for `sits_smooth()`. See the reference in the [previous chapter](https://e-sensing.github.io/sitsbook/vec_obia.html#example-of-snic-based-segmentation-and-classification). 
 
@@ -506,7 +509,7 @@ for `sits_smooth()`. See the reference in the [previous chapter](https://e-sensi
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|  Smoothed probabilites for class "Annual Crop". 
+#|  Smoothed probabilities for class "Annual Crop". 
 #| fig-align: center
 #| out-width: 80%
 # smoothen the probability cube
@@ -514,7 +517,6 @@ vec_lejepa_cube_bayes <- sits_smooth(
     cube = vec_lejepa_cube_probs,
     multicores = 4,
     memsize = 8, 
-    gpu_memory = 8, 
     output_dir = tempdir_r
 )
 # plot the probabilities of label "Annual_Crop"
@@ -528,7 +530,6 @@ vec_lejepa_cube_bayes = sits_smooth(
     cube = vec_lejepa_cube_probs,
     multicores = 4,
     memsize = 8, 
-    gpu_memory = 8, 
     output_dir = tempdir_py
 )
 # plot the smoothed probabilities of label "Annual_Crop"
@@ -542,7 +543,7 @@ plot(vec_lejepa_cube_bayes, labels = "Annual_Crop")
 #| fig-height: 5
 #| fig-dpi: 300
 #| fig-cap: |
-#|  Smoothed probabilites for class "Annual Crop".  
+#|  Smoothed probabilities for class "Annual Crop".  
 #| fig-align: center
 #| out-width: 80%
 # plot the smoothed probabilities of label "Annual_Crop"
@@ -597,7 +598,7 @@ vec_lejepa_cube_class = sits_label_classification(
     output_dir = tempdir_py
 )
 # plot the labelled map
-plot(vector_lejepa_cube_class)
+plot(vec_lejepa_cube_class)
 ```
 ```{r}
 #| echo: false
@@ -615,8 +616,10 @@ plot(vec_lejepa_cube_class)
 ```
 :::
 
+In the resulting map, most fields, including the circular center-pivot irrigation areas, are labeled as `Annual_Crop`. Natural vegetation remnants are labeled as `Cerrado` or `Open_Cerrado`, and there are small areas of `Pasture` and `Perennial_Crop` in the south of the image. Since the MLP model is trained on the GPU when one is available, the labels of a few polygons that are close to the boundary between two classes (e.g., `Cerrado` and `Open_Cerrado`) may change between runs.
+
 ## Summary
 
-In this chapter, we show how mix a vector file with a raster data cube to build
-a vector data cube. The vector file must be in the geopackage format and its polygons are contained inside the extent of the raster data cube. Also, the vector file 
-name needs to provide adequate metadata. This allows much flexibility to users to combine external polygon files to sits. 
+In this chapter, we show how to mix a vector file with a raster data cube to build
+a vector data cube. The vector file must be in the geopackage format and its polygons must be contained inside the extent of the raster data cube. Also, the vector file 
+name needs to provide adequate metadata. This gives users much flexibility to combine external polygon files with `sits`. 

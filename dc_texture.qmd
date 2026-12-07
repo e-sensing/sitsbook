@@ -3,10 +3,6 @@ title: "Texture operations in data cubes"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/texture-operations-in-data-cubes" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
 ### Configurations to run this chapter{-}
 
 :::{.panel-tabset}
@@ -60,19 +56,23 @@ The `sits` implementation of GLCM measures follows the guidelines and equations 
 | `...` | GLCM function (see details). |
 
 The `angles` parameter captures the spatial relation between the central pixel and its neighbors in radians, where:
+
 - `0`    : neighbor on right-side.
 - `pi/4` :  neighbor on the top-right diagonal.
 - `pi/2`:  neighbor on top of the current pixel.
 - `3*pi/4`: neighbor on the top-left diagonal.
 
-Our implementation relies on a symmetric co-occurrence matrix, which considers the opposite directions of an angle. For example, the neighbor pixels based on angle `0` relies on the left and right direction. The neighbor pixels of `pi/2` are above and below the central pixel, and
+Our implementation relies on a symmetric co-occurrence matrix, which considers the opposite directions of an angle. For example, the neighbor pixels based on angle `0` are those on the left and right of the central pixel. The neighbor pixels of `pi/2` are above and below the central pixel, and
 so on. If more than one angle is provided, we compute their average.
 
+The GLCM measures available in `sits` are:
+
 - `glcm_contrast()` : measures the contrast or the amount of local variations present in an image. Low contrast values indicate regions with low spatial frequency.
+- `glcm_dissimilarity()`: similar to contrast, but weights gray-level differences linearly instead of quadratically, so it increases more gradually with local variation.
 - `glcm_homogeneity()`: also known as the Inverse Difference Moment, measures image homogeneity by assuming larger values for smaller gray tone differences in pairs.
 - `glcm_asm()`: the Angular Second Moment (ASM) measures textural uniformity. High ASM values indicate a constant or a periodic form in the window values.
 - `glcm_energy()`: measures textural uniformity. Energy is defined as the square root of the ASM.
-- `glcm_mean()`: measures the mean of the probability of co-occurrence of specific pixel values within the neighborhood.
+- `glcm_mean()`: measures the mean gray level of the pixel pairs in the neighborhood, weighted by their probability of co-occurrence.
 - `glcm_variance()`: measures the heterogeneity and is strongly correlated to first order statistical variables such as standard deviation. Variance values increase as the gray-level values deviate from their mean.
 - `glcm_std()`: the standard deviation, which is the square root of the variance.
 - `glcm_correlation()`: measures the gray-tone linear dependencies of the image. Low correlation values indicate homogeneous region edges.
@@ -174,34 +174,6 @@ plot(cube_s1_rtc_20LMR, band = "VH")
 #| fig-align: center
 #| fig-cap: | 
 #|    Original Sentinel-1 image covering part of tile 20LMR.
-# create an RTC cube from MPC collection for a region in Rondonia, Brazil.
-cube_s1_rtc <- sits_cube(
-    source = "MPC",
-    collection = "SENTINEL-1-RTC",
-    bands = c("VH"),
-    orbit = "descending",
-    tiles = c("20LMR"),
-    start_date = "2024-08-01",
-    end_date = "2024-08-12"
-)
-
-# define a ROI which is part of the cube to reduce processing
-roi <- c(
-    "lon_min" = -63.45, 
-    "lon_max" = -63.3,  
-    "lat_min" = -8.7, 
-    "lat_max" = -8.55
-)
-
-# create an RTC cube regular
-cube_s1_rtc_20LMR <-  sits_regularize(
-    cube = cube_s1_rtc,
-    period = "P12D",
-    res = 20,
-    output_dir = tempdir_r,
-    roi = roi,
-    multicores = 4
-)
 plot(cube_s1_rtc_20LMR, band = "VH")
 ```
 :::
@@ -230,7 +202,7 @@ This measure detects brightness trends in local regions of the image. It tends t
 #| fig-align: center
 #| fig-cap: | 
 #|    GLCM Mean measure for Sentinel-1 image covering part of tile 20LMR.
-# measure GLMC texture and plot the result
+# measure GLCM texture and plot the result
 cube_s1_rtc_20LMR <- sits_texture(
     cube = cube_s1_rtc_20LMR,
     VHMEAN = glcm_mean(VH),
@@ -245,7 +217,7 @@ plot(cube_s1_rtc_20LMR, band = "VHMEAN")
 ## Python
 ```{python}
 #| eval: false
-# measure GLMC texture and plot the result
+# measure GLCM texture and plot the result
 cube_s1_rtc_20LMR = sits_texture(
     cube = cube_s1_rtc_20LMR,
     VHMEAN = "glcm_mean(VH)",
@@ -295,7 +267,7 @@ $$
 #| fig-align: center
 #| fig-cap: | 
 #|    GLCM Contrast measure for Sentinel-1 image covering part of tile 20LMR.
-# measure GLMC texture and plot the result
+# measure GLCM texture and plot the result
 cube_s1_rtc_20LMR <- sits_texture(
     cube = cube_s1_rtc_20LMR,
     VHCON = glcm_contrast(VH),
@@ -309,7 +281,7 @@ plot(cube_s1_rtc_20LMR, band = "VHCON")
 ## Python
 ```{python}
 #| eval: false
-# measure GLMC texture and plot the result
+# measure GLCM texture and plot the result
 cube_s1_rtc_20LMR = sits_texture(
     cube = cube_s1_rtc_20LMR,
     VHCON = "glcm_contrast(VH)",

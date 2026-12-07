@@ -3,11 +3,7 @@ title: "Data visualisation in SITS"
 format: html
 ---
 
-<a href="https://www.kaggle.com/code/esensing/data-visualisation-in-sits" target="_blank">
-<img src="https://kaggle.com/static/images/open-in-kaggle.svg"/>
-</a>
-
-This Chapter descibes how plotting and visualisation of time series and data cubes work in `sits`. 
+This chapter describes how plotting and visualisation of time series and data cubes work in `sits`. 
 
 ### Configurations to run this chapter{-}
 
@@ -49,7 +45,7 @@ tempdir_class.mkdir(parents=True, exist_ok=True)
 
 The `plot()` function produces a graphical display of data cubes, time series, models, and SOM maps. For each type of data, there is a dedicated version of the `plot()` function. See `?plot.sits` for details. The plotting of time series, models, and SOM outputs uses the `ggplot2` package; maps are plotted using the `tmap` package. When plotting images and classified maps, users can control the output, with appropriate parameters for each type of image. In this chapter, we provide examples of the options available for plotting different types of maps.
 
-Plotting and visualization function in `sits` use COG overviews if available. COG overviews are reduced-resolution versions of the main image, stored within the same file. Overviews allow for quick rendering at lower zoom levels, improving performance when dealing with large images. Usually, a single GeoTIFF will have many overviews to match different zoom levels.
+Plotting and visualization functions in `sits` use COG overviews if available. COG overviews are reduced-resolution versions of the main image, stored within the same file. Overviews allow for quick rendering at lower zoom levels, improving performance when dealing with large images. Usually, a single GeoTIFF will have many overviews to match different zoom levels.
 
 In the case of maps and images, the parameters discussed in the following sections are optional. Simply using `plot()` with a data cube or classified map as the first parameter works. The function will search for the date with the least cloud cover and will select an RGB product based on the available bands. By default, `plot()` will try to produce a [standard color combination](https://custom-scripts.sentinel-hub.com/custom-scripts/sentinel-2/composites/); otherwise, it produces a false-color plot. 
 
@@ -62,12 +58,12 @@ We refer to false color maps as images that are plotted on a color scale. Usuall
 |:----------|:--------|
 | `x` | data cube containing data to be visualised; |
 | `band` | band or index to be plotted; |
-| `palette` | color scheme to be used for false color maps, which should be one of the `RColorBrewer` palettes. These palletes were designed to be effective for map display by Prof. Cynthia Brewer as described at the [Brewer website](http://colorbrewer2.org). By default, optical images use the `RdYlGn` scheme, SAR images use `Greys`, and DEM cubes use `Spectral`. |
-| `rev` | whether the color pallete should be reversed; `TRUE` for DEM cubes, and `FALSE` otherwise. |
+| `palette` | color scheme to be used for false color maps, which should be one of the `RColorBrewer` palettes. These palettes were designed to be effective for map display by Prof. Cynthia Brewer as described at the [Brewer website](http://colorbrewer2.org). By default, optical images use the `RdYlGn` scheme, SAR images use `Greys`, and DEM cubes use `Spectral`. |
+| `rev` | whether the color palette should be reversed; `TRUE` for DEM cubes, and `FALSE` otherwise. |
 | `scale` | global scale parameter used by `tmap`. All font sizes, symbol sizes, border widths, and line widths are controlled by this value. Default is 0.75; users should vary this parameter and see the results. |
 | `first_quantile` | 1st quantile for stretching images (default = 0.05). |
 | `last_quantile` | last quantile for stretching images (default = 0.95). |
-| `max_cog_size` | for cloud-oriented GeoTIFF files (COG), sets the maximum number of lines or columns of the COG overview to be used for plotting. |
+| `max_cog_size` | for cloud-optimized GeoTIFF files (COG), sets the maximum number of lines or columns of the COG overview to be used for plotting. |
 
 As an alternative to `RColorBrewer` palettes, sits also supports the color schemas available in the `cols4all` package. Please run `cols4all::c4a_gui` for a detailed presentation. 
 
@@ -115,7 +111,7 @@ plot(ro_20LMR,
 ```{python}
 #| eval: false
 # Read data cube from Hugging Face
-ro_20LMR <- sits_from_hf(
+ro_20LMR = sits_from_hf(
     repo = "e-sensing/book_Rondonia20LMR",
     type = "dataset",
     output_dir = tempdir_data
@@ -227,7 +223,7 @@ plot(ro_20LMR,
 
 Classified maps pose an additional challenge for plotting because of the association between labels and colors. In this case, `sits` allows three alternatives:
 
-- Predefined color scheme: `sits` includes some well-established color schemes such as `IBGP`, `UMD`, `ESA_CCI_LC`, and `WORLDCOVER`. There is a predefined color table that associates labels commonly used in LUCC classification to colors. Users can also create their color schemes. Please see section "How Colors Work on `sits`" in this chapter.
+- Predefined color scheme: `sits` includes some well-established color schemes such as `IGBP`, `UMD`, `ESA_CCI_LC`, and `WORLDCOVER`. There is a predefined color table that associates labels commonly used in LUCC classification to colors. Users can also create their color schemes. Please see section "How Colors Work on `sits`" in this chapter.
 - Legend: in this case, users provide a named vector with labels and colors, as shown in the example below.
 - Palette: an RColorBrewer categorical palette, which is assigned to labels that are not in the color table. 
 
@@ -240,7 +236,7 @@ The parameters for `plot()` applied to a classified data cube are:
 | `palette` | color palette used for undefined colors; `Spectral` by default. |
 | `scale` | global scale parameter used by `tmap`. |
 
-The optional parameters listed in the previous section are also available. For an example of plotting a classified data cube with default color scheme, please see the section "Reading classified images as local data cube" in the "Earth observation data cubes" chapter. In what follows, we show a similar case using a legend.
+The optional parameters listed in the previous section are also available. For an example of plotting a classified data cube with default color scheme, please see the section "Reading classified images as local data cube" in Chapter [Data cubes from local files](https://e-sensing.github.io/sitsbook/dc_localcubes.html). In what follows, we show a similar case using a legend.
 
 :::{.panel-tabset}
 ## R
@@ -316,6 +312,7 @@ plot(
 ```
 ```{r}
 #| label: py-fig-view-class
+#| echo: false
 #| cache: true
 #| warning: false
 #| fig-width: 5
@@ -340,7 +337,7 @@ plot(rondonia_class_cube,
 
 ## Visualization of data cubes in interactive maps
 
-Data cubes and samples can also be shown as interactive maps using `sits_view()`. This function creates tiled overlays of different kinds of data cubes, allowing comparison between the original, intermediate, and final results. It also includes background maps. The following example creates an interactive map combining the original data cube with the classified map.
+Data cubes and samples can also be shown as interactive maps using `sits_view()`. This function creates tiled overlays of different kinds of data cubes, allowing comparison between the original, intermediate, and final results. It also includes background maps. The following example creates an interactive map of the classified data cube shown above, using the same legend.
 
 :::{.panel-tabset}
 ## R
@@ -383,21 +380,21 @@ knitr::include_graphics("./images/view_rondonia_class_cube.png")
 
 ## How colors work in sits
 
-In the examples provided in the book, the color legend is taken from a predefined color palette provided by `sits`. The default color definition file used by `sits` includes 220 class names, which can be shown using `sits_colors()`.
+In the examples provided in the book, the color legend is taken from a predefined color palette provided by `sits`. The default color definition file used by `sits` includes 240 class names, which can be shown using `sits_colors()`.
 
 :::{.panel-tabset}
 ## R
 ```{r}
 #| cache: true
 #| warning: false
-# Point default `sits` colors
+# Print default `sits` colors
 sits_colors()
 ```
 ## Python
 ```{python}
 #| cache: true
 #| warning: false
-# Point default `sits` colors
+# Print default `sits` colors
 sits_colors()
 ```
 :::
